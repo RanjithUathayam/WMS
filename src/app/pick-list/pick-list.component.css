@@ -503,3 +503,7 @@
     margin-left: 38px;
   }
 }
+
+.pl-status-select {
+  min-width: 220px;
+}

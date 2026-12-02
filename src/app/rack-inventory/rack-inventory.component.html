@@ -1,0 +1,135 @@
+<section>
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+        <div class="px-4 pt-2">
+          <app-report-toolbar [searchValue]="searchTerm" [activeFilterCount]="activeFilterCount"
+            searchPlaceholder="Search: Warehouse, Rack, Item Code, Item Name, Group, User..."
+            (searchChange)="onSearchChange($event)" (filterClick)="openSidebar()"
+            (exportClick)="export($event)" (clearAll)="clear()"></app-report-toolbar>
+
+          <div class="rack-summary">
+            <span class="detail-chip"><i class="fa fa-th mr-1" aria-hidden="true"></i>Racks: <b>{{ totals['rackCount'] || 0 }}</b></span>
+            <span class="detail-chip"><i class="fa fa-cubes mr-1" aria-hidden="true"></i>Items: <b>{{ totals['itemCount'] || 0 }}</b></span>
+            <span class="detail-chip">Total Rack Qty: <b>{{ totals['quantity'] || 0 }}</b></span>
+            <span class="detail-chip">Labelled Pieces: <b>{{ totals['labelledPieces'] || 0 }}</b></span>
+            <span class="detail-chip">
+              Last Updated: <b>{{ lastUpdatedDateTime | date: 'dd-MM-yyyy hh:mm:ss a' }}</b>
+              <button class="btn btn-link btn-sm p-0 ml-2 align-baseline" type="button" (click)="load()" title="Refresh" aria-label="Refresh">
+                <i class="fa fa-refresh" aria-hidden="true"></i>
+              </button>
+            </span>
+          </div>
+          <p class="drill-hint mb-2"><i class="fa fa-info-circle mr-1" aria-hidden="true"></i>Loose items stored in racks through Rack Store / Rack Picking (kept separately from pallet / box inventory). Click a row to view its store and pick movements.</p>
+        </div>
+        <div>
+          <app-report-table [columns]="columns" [rows]="rows" [loading]="loading" [page]="page" [pageSize]="pageSize"
+            [totalRecords]="totalRecords" [totalPages]="totalPages" [sortBy]="sortBy" [sortDir]="sortDir" [totals]="totals"
+            [rowClickable]="true" (rowClick)="openDetails($event)"
+            (pageChange)="onPageChange($event)" (sortChange)="onSortChange($event)"></app-report-table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Drill-down: Store / Pick movements for the clicked rack + item -->
+<div *ngIf="detailOpen" class="detail-scrim" (click)="closeDetails()"></div>
+<div *ngIf="detailOpen" class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="rackDetailTitle">
+  <div class="detail-header">
+    <div class="detail-title-block">
+      <p class="detail-title" id="rackDetailTitle">
+        {{ selectedRow?.itemCode }}
+        <span class="detail-subtitle" *ngIf="selectedRow?.itemMaster?.itemName">— {{ selectedRow.itemMaster.itemName }}</span>
+      </p>
+      <div class="detail-chips">
+        <span class="detail-chip"><i class="fa fa-building-o mr-1" aria-hidden="true"></i>Warehouse: <b>{{ selectedRow?.warehouseCode }}</b></span>
+        <span class="detail-chip"><i class="fa fa-th mr-1" aria-hidden="true"></i>Rack: <b>{{ selectedRow?.rackCode }}</b></span>
+        <span class="detail-chip">Rack Qty: <b>{{ selectedRow?.quantity }}</b></span>
+        <span class="detail-chip">Labelled Pieces: <b>{{ selectedRow?.labelledPieces }}</b></span>
+        <span class="detail-chip">Transactions: <b>{{ detailTotals['transactionCount'] || 0 }}</b></span>
+      </div>
+    </div>
+    <button class="button closesidebar" type="button" (click)="closeDetails()" aria-label="Close">
+      <span class="button-content" aria-hidden="true">&times;</span>
+    </button>
+  </div>
+
+  <div class="detail-body">
+    <div class="detail-stage-bar">
+      <label for="detailType" class="mb-0 mr-2">Type :</label>
+      <app-search-select inputId="detailType" class="detail-stage-select" [ngModel]="detailType" (ngModelChange)="onDetailTypeChange($event)"
+        [options]="[{ value: 'STORE', label: 'Store' }, { value: 'PICK', label: 'Pick' }]" searchPlaceholder="Search type..."></app-search-select>
+    </div>
+    <app-report-toolbar [searchValue]="detailSearch" [showFilter]="false"
+      searchPlaceholder="Search: Transaction No, GRN No, Unique No, User..."
+      (searchChange)="onDetailSearchChange($event)" (exportClick)="exportDetails($event)"
+      (clearAll)="clearDetailSearch()"></app-report-toolbar>
+
+    <app-report-table [columns]="detailColumns" [rows]="detailRows" [loading]="detailLoading" [page]="detailPage"
+      [pageSize]="detailPageSize" [totalRecords]="detailTotalRecords" [totalPages]="detailTotalPages"
+      [sortBy]="detailSortBy" [sortDir]="detailSortDir" [totals]="detailTotals"
+      (pageChange)="onDetailPageChange($event)" (sortChange)="onDetailSortChange($event)"></app-report-table>
+  </div>
+</div>
+
+<div *ngIf="flagset" class="dialog_scrim" (click)="falseSet()"></div>
+
+<section class="sidebar close sidebar_Request" id="sidebar">
+  <div class="container-fluid" [formGroup]="filterForm">
+    <div class="row d-inline">
+      <div class="justify-content-between align-items-center d-flex">
+        <div>
+          <p class="storage_filter">Rack Inventory Filter</p>
+        </div>
+        <div>
+          <button class="button closesidebar" (click)="closesidebar()">
+            <span class="button-content" aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="positionset p-2 py-3">
+        <label class="filter_label w-100" for="warehouseCode">Warehouse :</label>
+        <app-search-select inputId="warehouseCode" formControlName="warehouseCode" [options]="warehouseOptions"
+          searchPlaceholder="Search warehouse name or code..."></app-search-select>
+      </div>
+
+      <div class="positionset p-2 py-3">
+        <label class="filter_label w-100" for="rackCode">Rack :</label>
+        <input type="text" id="rackCode" class="form-control" formControlName="rackCode">
+      </div>
+
+      <div class="positionset p-2 py-3">
+        <label class="filter_label w-100" for="itemCode">Item Code :</label>
+        <input type="text" id="itemCode" class="form-control" formControlName="itemCode">
+      </div>
+
+      <div class="positionset p-2 py-3">
+        <label class="filter_label w-100" for="itemName">Item Name :</label>
+        <input type="text" id="itemName" class="form-control" formControlName="itemName">
+      </div>
+
+      <div class="positionset p-2 py-3">
+        <label class="filter_label w-100" for="itemGroup">Item Group :</label>
+        <input type="text" id="itemGroup" class="form-control" formControlName="itemGroup">
+      </div>
+
+      <div class="positionset p-2 py-3">
+        <label class="filter_label w-100 d-flex align-items-center mb-0" for="includeEmpty">
+          <input type="checkbox" id="includeEmpty" class="mr-2" formControlName="includeEmpty">
+          Include fully picked (zero qty) rack items
+        </label>
+      </div>
+
+      <div class="positionset p-2 py-3 d-flex justify-content-end align-items-center">
+        <button class="button" (click)="searchData()">
+          <span class="button-content">Apply</span>
+        </button>
+        <button class="button ml-3" (click)="clear()">
+          <span class="button-content">Clear</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

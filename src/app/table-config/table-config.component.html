@@ -94,10 +94,8 @@
                                         <td><input type="text" class="txt_input" [(ngModel)]="row.header"></td>
                                         <td><input type="text" class="txt_input" [(ngModel)]="row.data"></td>
                                         <td>
-                                            <select [(ngModel)]="row.search">
-                                                <option [ngValue]="true">True</option>
-                                                <option [ngValue]="false">False</option>
-                                            </select>
+                                            <app-search-select [(ngModel)]="row.search" [allLabel]="null" placeholder="Select"
+                                                [options]="[{ value: true, label: 'True' }, { value: false, label: 'False' }]"></app-search-select>
                                         </td>
                                         <td style="width:250px;" class="d-flex justify-content-between">
                                             <button class="btn btn-primary btn_add" (click)="addRowAfterIndex(i)">ADD</button>

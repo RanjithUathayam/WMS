@@ -1,0 +1,91 @@
+.storage_filter {
+  font-size: 1.3rem;
+  color: var(--report-primary);
+  font-weight: 600;
+}
+
+.filter_label {
+  font-size: 0.95rem;
+  color: var(--report-primary);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+/* Slide-in filter panel — same rules as prebinning-summary.component.css (Angular's per-component
+   CSS scoping means these have to be repeated here, they don't apply from that other component). */
+.sidebar {
+  position: fixed;
+  top: 0px;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  width: 25%;
+  background: var(--report-sidebar-bg);
+  z-index: 100;
+  transition: all 0.35s ease;
+  box-shadow: -4px 0 20px rgba(15, 42, 67, 0.18);
+  overflow-y: auto;
+}
+
+.sidebar.close {
+  width: 0px;
+  box-shadow: none;
+}
+
+.positionset {
+  border-bottom: 1px solid var(--report-border);
+  padding-bottom: 1rem !important;
+}
+
+.positionset .form-control {
+  border-radius: var(--report-radius-sm);
+  border: 1px solid var(--report-border);
+}
+
+.positionset .form-control:focus {
+  border-color: var(--report-primary-dark);
+  box-shadow: 0 0 0 3px rgba(1, 109, 176, 0.15);
+}
+
+.positionset:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0 !important;
+}
+
+.closesidebar {
+  padding: 0px !important;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transition: background 0.15s;
+}
+
+.closesidebar:hover {
+  background: rgba(1, 141, 176, 0.12);
+}
+
+.closesidebar span {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* Movement summary strip (whole filtered set, from the API totals) */
+.rack-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rack-chip {
+  font-size: 0.85rem;
+  color: var(--report-text);
+  background: var(--report-sidebar-bg);
+  border: 1px solid var(--report-border);
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+
+.rack-chip b {
+  color: var(--report-primary);
+}

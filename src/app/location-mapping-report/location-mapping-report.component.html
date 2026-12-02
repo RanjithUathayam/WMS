@@ -36,18 +36,15 @@
 
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="warehouseCode">Warehouse :</label>
-        <select id="warehouseCode" class="form-control" formControlName="warehouseCode" (change)="onWarehouseChange()">
-          <option value="">All</option>
-          <option *ngFor="let wh of warehouses" [value]="wh.warehouseCode">{{ wh.warehouseName }} ({{ wh.warehouseCode }})</option>
-        </select>
+        <app-search-select inputId="warehouseCode" formControlName="warehouseCode" (selectionChange)="onWarehouseChange()"
+          [options]="warehouses | selectOptions:'warehouseCode':'{warehouseName} ({warehouseCode})'" searchPlaceholder="Search warehouse name or code..."></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="rowCode">Row :</label>
-        <select id="rowCode" class="form-control" formControlName="rowCode">
-          <option value="">{{ filterForm.value.warehouseCode ? 'All' : 'Select a warehouse first' }}</option>
-          <option *ngFor="let r of rowOptions" [value]="r.rowCode">{{ r.rowCode }}</option>
-        </select>
+        <app-search-select inputId="rowCode" formControlName="rowCode" [options]="rowOptions | selectOptions:'rowCode'"
+          [allLabel]="filterForm.value.warehouseCode ? 'All' : 'Select a warehouse first'"
+          searchPlaceholder="Search row..."></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">
@@ -67,11 +64,8 @@
 
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="status">Status :</label>
-        <select id="status" class="form-control" formControlName="status">
-          <option value="">All</option>
-          <option value="ACTIVE">Active</option>
-          <option value="SUPERSEDED">Superseded</option>
-        </select>
+        <app-search-select inputId="status" formControlName="status" searchPlaceholder="Search status..."
+          [options]="[{ value: 'ACTIVE', label: 'Active' }, { value: 'SUPERSEDED', label: 'Superseded' }]"></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">

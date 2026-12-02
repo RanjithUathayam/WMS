@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .ss-wrapper {
   position: relative;
   width: 100%;
@@ -102,4 +107,20 @@
   padding: 10px 12px;
   color: #6c757d;
   font-size: 0.9rem;
+}
+
+.ss-trigger:disabled {
+  cursor: not-allowed;
+  background: #e9ecef;
+  opacity: 1;
+}
+
+/* Parent can mark the control invalid: [ngClass]="{'is-invalid': ...}" or [class.field-invalid] */
+:host(.is-invalid) .ss-trigger,
+:host(.field-invalid) .ss-trigger {
+  border-color: #dc3545;
+}
+
+:host(.is-invalid) ~ .invalid-feedback {
+  display: block;
 }

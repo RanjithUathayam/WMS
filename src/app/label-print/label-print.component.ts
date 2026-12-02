@@ -78,6 +78,20 @@ export class LabelPrintComponent implements OnInit {
 
   selectedPrinter: string | null = null;
   availablePrinters: PrinterOption[] = [];
+
+  /** Options for the searchable printer dropdown (re-built only when the printer list changes). */
+  private printerOptionsSource: PrinterOption[] | null = null;
+  private printerOptionsCache: { value: string; label: string }[] = [];
+  get printerOptions(): { value: string; label: string }[] {
+    if (this.printerOptionsSource !== this.availablePrinters) {
+      this.printerOptionsSource = this.availablePrinters;
+      this.printerOptionsCache = (this.availablePrinters || []).map((p: any) => ({
+        value: p.name,
+        label: `${p.name}${p.isDefault ? ' (default)' : ''}${p.status === 'offline' ? ' — offline' : ''}`
+      }));
+    }
+    return this.printerOptionsCache;
+  }
   mfgDate: string = new Date().toISOString().substring(0, 10);
   density = 10;
   speed = 2;

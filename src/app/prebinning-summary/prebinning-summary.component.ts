@@ -30,6 +30,7 @@ export class PrebinningSummaryComponent {
 
   public options: Options = {
       theme: 'classic',
+      minimumResultsForSearch: 0, // always show the search box
       placeholder: "Select an option",
   }
 

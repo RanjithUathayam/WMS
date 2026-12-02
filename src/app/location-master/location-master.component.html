@@ -28,17 +28,15 @@
         <div class="row mb-2 align-items-end">
           <div class="col-md-4 py-1">
             <label>Warehouse <span class="text-danger">*</span></label>
-            <select class="form-control" [(ngModel)]="filters['WarehouseCode']" (change)="onFilterWarehouseChange()">
-              <option value="">Select Warehouse</option>
-              <option *ngFor="let wh of warehouseListCache" [value]="wh.warehouseCode">{{ wh.warehouseName }} ({{ wh.warehouseCode }})</option>
-            </select>
+            <app-search-select [(ngModel)]="filters['WarehouseCode']" (selectionChange)="onFilterWarehouseChange()"
+              allLabel="Select Warehouse" [options]="warehouseListCache | selectOptions:'warehouseCode':'{warehouseName} ({warehouseCode})'"
+              searchPlaceholder="Search warehouse name or code..."></app-search-select>
           </div>
           <div class="col-md-4 py-1">
             <label>Row <span class="text-danger">*</span></label>
-            <select class="form-control" [(ngModel)]="filters['RowCode']" (change)="applyFilters()" [disabled]="!filters['WarehouseCode']">
-              <option value="">Select Row</option>
-              <option *ngFor="let row of filterRowOptions" [value]="row.rowCode">{{ row.rowCode }}</option>
-            </select>
+            <app-search-select [(ngModel)]="filters['RowCode']" (selectionChange)="applyFilters()" [disabled]="!filters['WarehouseCode']"
+              allLabel="Select Row" [options]="filterRowOptions | selectOptions:'rowCode'"
+              searchPlaceholder="Search row..."></app-search-select>
             <small class="text-danger" *ngIf="filterRowsError">{{ filterRowsError }}</small>
             <small class="text-muted" *ngIf="filters['WarehouseCode'] && !filterRowsError && filterRowOptions?.length === 0">No rows configured for this warehouse yet.</small>
           </div>
@@ -193,10 +191,9 @@
         <div class="form-group">
           <div class="py-2">
             <label>Warehouse <span class="text-danger">*</span> :</label>
-            <select class="form-control" [(ngModel)]="createWarehouseCode" [ngModelOptions]="{ standalone: true }" (change)="onCreateWarehouseChange()" [ngClass]="{ 'is-invalid': submitted && !createWarehouseCode }">
-              <option value="">Select Warehouse</option>
-              <option *ngFor="let wh of warehouseListCache" [value]="wh.warehouseCode">{{ wh.warehouseName }} ({{ wh.warehouseCode }})</option>
-            </select>
+            <app-search-select [(ngModel)]="createWarehouseCode" [ngModelOptions]="{ standalone: true }" (selectionChange)="onCreateWarehouseChange()"
+              [ngClass]="{ 'is-invalid': submitted && !createWarehouseCode }" allLabel="Select Warehouse"
+              [options]="warehouseListCache | selectOptions:'warehouseCode':'{warehouseName} ({warehouseCode})'" searchPlaceholder="Search warehouse name or code..."></app-search-select>
             <div *ngIf="submitted && !createWarehouseCode" class="invalid-feedback">Warehouse is required</div>
           </div>
           <div class="py-2">
@@ -255,10 +252,8 @@
           </div>
           <div class="py-2">
             <label>Row <span class="text-danger">*</span> :</label>
-            <select class="form-control" formControlName="RowCode" [ngClass]="{ 'is-invalid': submitted && epf['RowCode'].errors }">
-              <option value="">Select Row</option>
-              <option *ngFor="let row of rowList" [value]="row.rowCode">{{ row.rowCode }}</option>
-            </select>
+            <app-search-select formControlName="RowCode" [ngClass]="{ 'is-invalid': submitted && epf['RowCode'].errors }"
+              allLabel="Select Row" [options]="rowList | selectOptions:'rowCode'" searchPlaceholder="Search row..."></app-search-select>
             <div *ngIf="submitted && epf['RowCode'].errors" class="invalid-feedback">
               <div *ngIf="epf['RowCode'].errors['required']">Row is required</div>
             </div>

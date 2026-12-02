@@ -51,10 +51,8 @@
 
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="warehouseCode">Warehouse :</label>
-        <select id="warehouseCode" class="form-control" formControlName="warehouseCode">
-          <option value="">All</option>
-          <option *ngFor="let wh of warehouses" [value]="wh.warehouseCode">{{ wh.warehouseName }} ({{ wh.warehouseCode }})</option>
-        </select>
+        <app-search-select inputId="warehouseCode" formControlName="warehouseCode" [options]="warehouses | selectOptions:'warehouseCode':'{warehouseName} ({warehouseCode})'"
+          searchPlaceholder="Search warehouse name or code..."></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">
@@ -74,11 +72,8 @@
 
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="status">Status :</label>
-        <select id="status" class="form-control" formControlName="status">
-          <option value="">All</option>
-          <option value="AVAILABLE">Available</option>
-          <option value="CLEARED">Cleared</option>
-        </select>
+        <app-search-select inputId="status" formControlName="status" searchPlaceholder="Search status..."
+          [options]="[{ value: 'AVAILABLE', label: 'Available' }, { value: 'CLEARED', label: 'Cleared' }]"></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">

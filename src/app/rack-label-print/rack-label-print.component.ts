@@ -68,6 +68,20 @@ export class RackLabelPrintComponent implements OnInit {
   // ===== Printer =====
   selectedPrinter: string | null = null;
   availablePrinters: PrinterOption[] = [];
+
+  /** Options for the searchable printer dropdown (re-built only when the printer list changes). */
+  private printerOptionsSource: PrinterOption[] | null = null;
+  private printerOptionsCache: { value: string; label: string }[] = [];
+  get printerOptions(): { value: string; label: string }[] {
+    if (this.printerOptionsSource !== this.availablePrinters) {
+      this.printerOptionsSource = this.availablePrinters;
+      this.printerOptionsCache = (this.availablePrinters || []).map((p: any) => ({
+        value: p.name,
+        label: `${p.name}${p.isDefault ? ' (default)' : ''}`
+      }));
+    }
+    return this.printerOptionsCache;
+  }
   isDetectingPrinters = false;
   printerDetectionError = '';
 

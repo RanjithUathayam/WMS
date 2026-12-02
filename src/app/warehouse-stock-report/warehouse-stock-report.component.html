@@ -48,10 +48,8 @@
   <div class="detail-body">
     <div class="detail-stage-bar">
       <label for="detailStage" class="mb-0 mr-2">Stage :</label>
-      <select id="detailStage" class="form-control detail-stage-select" [ngModel]="detailStage" (ngModelChange)="onDetailStageChange($event)">
-        <option value="">All</option>
-        <option *ngFor="let st of stages" [value]="st.value">{{ st.label }}</option>
-      </select>
+      <app-search-select inputId="detailStage" class="detail-stage-select" [ngModel]="detailStage" (ngModelChange)="onDetailStageChange($event)"
+        [options]="stages" searchPlaceholder="Search stage..."></app-search-select>
     </div>
     <app-report-toolbar [searchValue]="detailSearch" [showFilter]="false"
       searchPlaceholder="Search: Row, Location, Pallet ID, Box Number..."
@@ -109,10 +107,7 @@
 
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="stage">Stage :</label>
-        <select id="stage" class="form-control" formControlName="stage">
-          <option value="">All</option>
-          <option *ngFor="let st of stages" [value]="st.value">{{ st.label }}</option>
-        </select>
+        <app-search-select inputId="stage" formControlName="stage" [options]="stages" searchPlaceholder="Search stage..."></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3 d-flex justify-content-end align-items-center">

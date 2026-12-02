@@ -43,6 +43,7 @@ export class UserEntryLogComponent implements OnInit {
 
   public options: Options = {
     theme: 'classic',
+    minimumResultsForSearch: 0, // always show the search box
     width: '330',
   }
   flagset: boolean = false;

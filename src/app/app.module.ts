@@ -40,7 +40,10 @@ import { PalletMappingReportComponent } from './pallet-mapping-report/pallet-map
 import { LocationMappingReportComponent } from './location-mapping-report/location-mapping-report.component';
 import { InventoryDetailsReportComponent } from './inventory-details-report/inventory-details-report.component';
 import { WarehouseStockReportComponent } from './warehouse-stock-report/warehouse-stock-report.component';
+import { RackInventoryComponent } from './rack-inventory/rack-inventory.component';
+import { RackManagementReportComponent } from './rack-management-report/rack-management-report.component';
 import { SearchSelectComponent } from './components/search-select/search-select.component';
+import { SelectOptionsPipe } from './components/search-select/select-options.pipe';
 import { UserControlComponent } from './main/user-control/user-control.component';
 import { MainpageComponent } from './mainpage/mainpage.component';
 import { ItemComponent } from './item/item.component';
@@ -70,7 +73,10 @@ import { UserlogComponent } from './userlog/userlog.component';
     HomeComponent,
     InventoryDetailsReportComponent,
     WarehouseStockReportComponent,
+    RackInventoryComponent,
+    RackManagementReportComponent,
     SearchSelectComponent,
+    SelectOptionsPipe,
     InventoryListComponent,
     ItemComponent,
     LabelPrintComponent,

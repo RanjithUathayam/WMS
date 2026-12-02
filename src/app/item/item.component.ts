@@ -55,6 +55,7 @@ export class ItemComponent implements OnInit, AfterViewInit {
   flagset: boolean = false;
   public options: Options = {
     theme: 'classic',
+    minimumResultsForSearch: 0, // always show the search box
     width: '330',
   }
   flagset1: boolean = false;

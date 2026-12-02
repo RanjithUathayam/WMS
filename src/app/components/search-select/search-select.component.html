@@ -1,7 +1,7 @@
 <div class="ss-wrapper" [class.is-open]="open" [class.is-disabled]="disabled">
   <button type="button" class="form-control ss-trigger" [id]="inputId" (click)="toggle()" [disabled]="disabled"
     aria-haspopup="listbox" [attr.aria-expanded]="open">
-    <span class="ss-trigger-label" [class.ss-placeholder]="value === '' || value == null">{{ selectedLabel }}</span>
+    <span class="ss-trigger-label" [class.ss-placeholder]="isEmpty">{{ selectedLabel }}</span>
     <i class="fa fa-chevron-down ss-caret" aria-hidden="true"></i>
   </button>
 
@@ -13,8 +13,8 @@
     </div>
     <ul class="ss-list" role="listbox">
       <li *ngFor="let opt of filtered; let i = index" class="ss-option" role="option"
-        [class.is-active]="i === activeIndex" [class.is-selected]="opt.value === value"
-        [attr.aria-selected]="opt.value === value"
+        [class.is-active]="i === activeIndex" [class.is-selected]="same(opt.value, value)"
+        [attr.aria-selected]="same(opt.value, value)"
         (mouseenter)="activeIndex = i" (click)="select(opt)">
         {{ opt.label }}
       </li>

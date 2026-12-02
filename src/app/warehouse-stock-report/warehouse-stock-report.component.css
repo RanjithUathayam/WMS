@@ -160,8 +160,6 @@
 }
 
 .detail-stage-select {
-  width: auto;
+  width: 240px;
   min-width: 240px;
-  border-radius: var(--report-radius-sm);
-  border: 1px solid var(--report-border);
 }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, forwardRef, HostListener, Input, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, forwardRef, HostBinding, HostListener, Input, Output, ViewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export interface SearchSelectOption {
@@ -23,10 +23,28 @@ export class SearchSelectComponent implements ControlValueAccessor {
   /** Label for the "no selection" entry (value ''); set to null to hide it. */
   @Input() allLabel: string | null = 'All';
   @Input() inputId?: string;
+  /** Value that represents "no selection" (used by the allLabel entry). */
+  @Input() emptyValue: any = '';
+  /** Emits the newly picked value (use instead of a native (change) handler). */
+  @Output() selectionChange = new EventEmitter<any>();
+
+  @HostBinding('class.ss-host') readonly hostClass = true;
 
   @ViewChild('searchBox') searchBox?: ElementRef<HTMLInputElement>;
 
   value: any = '';
+
+  /** Loose equality so '5' and 5 match (native selects always yielded strings). */
+  same(a: any, b: any): boolean {
+    if (a === b) return true;
+    if (a == null || b == null) return false;
+    return String(a) === String(b);
+  }
+
+  get isEmpty(): boolean {
+    return this.value == null || this.value === '' || this.same(this.value, this.emptyValue);
+  }
+
   open = false;
   disabled = false;
   term = '';
@@ -38,15 +56,16 @@ export class SearchSelectComponent implements ControlValueAccessor {
   constructor(private elementRef: ElementRef) { }
 
   get selectedLabel(): string {
-    const match = this.options.find((o) => o.value === this.value);
+    const match = (this.options || []).find((o) => this.same(o.value, this.value));
     if (match) return match.label;
-    return this.value === '' || this.value == null ? (this.allLabel ?? this.placeholder) : String(this.value);
+    return this.isEmpty ? (this.allLabel ?? this.placeholder) : String(this.value);
   }
 
   get filtered(): SearchSelectOption[] {
     const t = this.term.trim().toLowerCase();
-    const list = t ? this.options.filter((o) => o.label.toLowerCase().includes(t)) : this.options;
-    return this.allLabel !== null && !t ? [{ value: '', label: this.allLabel }, ...list] : list;
+    const all = this.options || [];
+    const list = t ? all.filter((o) => String(o.label ?? '').toLowerCase().includes(t)) : all;
+    return this.allLabel !== null && !t ? [{ value: this.emptyValue, label: this.allLabel }, ...list] : list;
   }
 
   toggle(): void {
@@ -57,7 +76,7 @@ export class SearchSelectComponent implements ControlValueAccessor {
   openPanel(): void {
     this.open = true;
     this.term = '';
-    const idx = this.filtered.findIndex((o) => o.value === this.value);
+    const idx = this.filtered.findIndex((o) => this.same(o.value, this.value));
     this.activeIndex = idx >= 0 ? idx : 0;
     setTimeout(() => {
       this.searchBox?.nativeElement.focus();
@@ -72,9 +91,11 @@ export class SearchSelectComponent implements ControlValueAccessor {
   }
 
   select(option: SearchSelectOption): void {
+    const changed = !this.same(option.value, this.value);
     this.value = option.value;
     this.onChange(this.value);
     this.close();
+    if (changed) this.selectionChange.emit(this.value);
   }
 
   onTermChange(term: string): void {
@@ -114,7 +135,7 @@ export class SearchSelectComponent implements ControlValueAccessor {
   }
 
   // ControlValueAccessor
-  writeValue(v: any): void { this.value = v ?? ''; }
+  writeValue(v: any): void { this.value = v === undefined ? this.emptyValue : v; }
   registerOnChange(fn: (v: any) => void): void { this.onChange = fn; }
   registerOnTouched(fn: () => void): void { this.onTouched = fn; }
   setDisabledState(isDisabled: boolean): void { this.disabled = isDisabled; }

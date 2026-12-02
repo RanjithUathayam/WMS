@@ -23,6 +23,8 @@ import { PalletMappingReportComponent } from './pallet-mapping-report/pallet-map
 import { LocationMappingReportComponent } from './location-mapping-report/location-mapping-report.component';
 import { InventoryDetailsReportComponent } from './inventory-details-report/inventory-details-report.component';
 import { WarehouseStockReportComponent } from './warehouse-stock-report/warehouse-stock-report.component';
+import { RackInventoryComponent } from './rack-inventory/rack-inventory.component';
+import { RackManagementReportComponent } from './rack-management-report/rack-management-report.component';
 import { PickListComponent } from './pick-list/pick-list.component';
 import { PickListDetailComponent } from './pick-list/pick-list-detail/pick-list-detail.component';
 
@@ -53,6 +55,8 @@ const routes: Routes = [
         { path: 'location_mapping_report', component: LocationMappingReportComponent },
         { path: 'inventory_details_report', component: InventoryDetailsReportComponent },
         { path: 'warehouse_stock_report', component: WarehouseStockReportComponent },
+        { path: 'rack_inventory', component: RackInventoryComponent },
+        { path: 'rack_management_report', component: RackManagementReportComponent },
     ]
   }
 

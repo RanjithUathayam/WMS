@@ -49,6 +49,7 @@ export class BinwisePrebininningActionComponent {
 
   public options: Options = {
       theme: 'classic',
+      minimumResultsForSearch: 0, // always show the search box
       placeholder: "Select an option",
   }
   orderDetailView: any[] = [];

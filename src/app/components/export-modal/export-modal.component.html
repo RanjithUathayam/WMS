@@ -14,11 +14,9 @@
       <label>File Type</label>
     </div>
     <div class="col-6">
-      <select class="form-control" [(ngModel)]="selectedFileType">
-        <option value="excel">EXCEL</option>
-        <option value="pdf">PDF</option>
-        <option value="csv">CSV</option>
-      </select>
+      <app-search-select [(ngModel)]="selectedFileType" [allLabel]="null" placeholder="Select file type"
+        [options]="[{ value: 'excel', label: 'EXCEL' }, { value: 'pdf', label: 'PDF' }, { value: 'csv', label: 'CSV' }]"
+        searchPlaceholder="Search file type..."></app-search-select>
     </div>
   </div>
 </div>

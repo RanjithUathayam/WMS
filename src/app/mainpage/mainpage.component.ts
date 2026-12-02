@@ -163,6 +163,10 @@ export class MainpageComponent implements OnInit {
       this.menuRights.report_palletMapping_list = true;
       this.menuRights.report_locationMapping_list = true;
       this.menuRights.report_inventory_list = true;
+      // Rack screens (/reports/rackinventory, /reports/racktransactions) — see sql/RightsMenuList_RackReports_Data.sql.
+      this.menuRights.inventory_module = true;
+      this.menuRights.inventory_rack_list = true;
+      this.menuRights.report_rackManagement_list = true;
       // Pick List screens call /api/picking/*, which the backend gates on picking_creates.
       this.menuRights.picking_creates = true;
     }
@@ -416,6 +420,14 @@ export class MainpageComponent implements OnInit {
     if (this.router.url.includes('mainpage/warehouse_stock_report')) {
       this.mySelectedTab = 'Transactions';
       this.selectedTab = 'warehouse_stock_report';
+    }
+    if (this.router.url.includes('mainpage/rack_management_report')) {
+      this.mySelectedTab = 'Transactions';
+      this.selectedTab = 'rack_management_report';
+    }
+    if (this.router.url.includes('mainpage/rack_inventory')) {
+      this.mySelectedTab = 'Inventory';
+      this.selectedTab = 'rack_inventory';
     }
 
     this.showSelectedTab(); // Ensure that the selected tab is highlighted

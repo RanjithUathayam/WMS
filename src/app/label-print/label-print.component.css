@@ -692,3 +692,9 @@
     justify-content: center;
   }
 }
+
+/* Searchable printer dropdown (app-search-select) */
+.printer-select-host {
+  flex: 1;
+  min-width: 0;
+}

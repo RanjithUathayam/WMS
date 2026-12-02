@@ -23,13 +23,9 @@
         <div class="field-row">
           <label>Printer</label>
           <div class="field-with-btn">
-            <select class="printer-select" [(ngModel)]="selectedPrinter" (ngModelChange)="onPrinterChange()"
-              [class.field-invalid]="fieldErrors.printer">
-              <option [ngValue]="null">&mdash; Select printer &mdash;</option>
-              <option *ngFor="let p of availablePrinters" [value]="p.name">
-                {{ p.name }}{{ p.isDefault ? ' (default)' : '' }}{{ p.status === 'offline' ? ' — offline' : '' }}
-              </option>
-            </select>
+            <app-search-select class="printer-select-host" [(ngModel)]="selectedPrinter" (ngModelChange)="onPrinterChange()"
+              [class.field-invalid]="fieldErrors.printer" [emptyValue]="null" allLabel="— Select printer —"
+              [options]="printerOptions" searchPlaceholder="Search printer..."></app-search-select>
             <button class="lp-btn lp-btn--outline" (click)="detectPrinters()" [disabled]="isDetectingPrinters">
               <i class="fa mr-1" [class.fa-spinner]="isDetectingPrinters" [class.fa-spin]="isDetectingPrinters" [class.fa-search]="!isDetectingPrinters"></i>
               {{ isDetectingPrinters ? 'Detecting...' : 'Detect' }}

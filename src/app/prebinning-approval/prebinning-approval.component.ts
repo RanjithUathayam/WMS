@@ -38,6 +38,7 @@ export class PrebinningApprovalComponent implements OnInit {
   public remarksData: Array<Select2OptionData>;
   public options: Options = {
     theme: 'classic',
+    minimumResultsForSearch: 0, // always show the search box
     width: '330',
   }
   lastUpdatedDateTime: any = new Date().toLocaleString();

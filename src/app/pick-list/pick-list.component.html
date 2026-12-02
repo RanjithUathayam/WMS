@@ -276,9 +276,8 @@
       </div>
       <div class="pl-filters">
         <input type="search" class="pl-input" placeholder="Search Pick List / DocNum" [(ngModel)]="pickListSearch">
-        <select class="pl-input" [(ngModel)]="statusFilter" (change)="loadPickLists()">
-          <option *ngFor="let s of statusOptions" [ngValue]="s.value">{{ s.label }}</option>
-        </select>
+        <app-search-select class="pl-status-select" [(ngModel)]="statusFilter" (selectionChange)="loadPickLists()"
+          [allLabel]="null" [options]="statusOptions" searchPlaceholder="Search status..."></app-search-select>
       </div>
     </div>
 

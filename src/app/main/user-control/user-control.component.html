@@ -201,11 +201,10 @@
 
                           <div style="width:20%;padding: 0rem 1rem;">
                             <label class="label_user pb-1" for="text">User Group</label>
-                            <select class="form-control" formControlName="usergroup">
-                              <option *ngFor="let item of userGroupList" [value]="item.groupname">
-                                {{item.groupname}}
-                              </option>
-                            </select>
+                            <app-search-select formControlName="usergroup" [allLabel]="null" placeholder="Select User Group"
+                              [ngClass]="{ 'is-invalid': userSubmitted && u['usergroup'].errors }"
+                              [options]="userGroupList | selectOptions:'groupname'"
+                              searchPlaceholder="Search user group..."></app-search-select>
                             <div *ngIf="userSubmitted && u['usergroup'].errors" class="invalid-feedback">
                               <div *ngIf="u['usergroup'].errors['required']">User Group is
                                 required</div>
