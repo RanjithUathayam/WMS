@@ -35,7 +35,7 @@ export class WarehouseStockReportComponent implements OnInit {
     { header: 'Pallets', data: 'palletCount', sortable: true },
     { header: 'Locations', data: 'locationCount', sortable: true },
     { header: 'Pre-Binned Qty (No Pallet)', data: 'preBinnedQty', sortable: true, sum: true },
-    { header: 'Pallet Qty (No Location)', data: 'palletMappedQty', sortable: true, sum: true },
+    { header: 'Pallet Mapped Qty (No Location)', data: 'palletMappedQty', sortable: true, sum: true },
     { header: 'In Location Qty', data: 'inLocationQty', sortable: true, sum: true },
     { header: 'Allocated Qty', data: 'allocatedQty', sortable: true, sum: true },
     { header: 'Available Qty', data: 'availableQty', sortable: true, sum: true }
@@ -229,7 +229,7 @@ export class WarehouseStockReportComponent implements OnInit {
       palletId: row.palletId || 'Not Mapped',
       locationCode: row.locationCode || 'Not Mapped',
       rowCode: row.rowCode || '-',
-      stockDate: row.stockDate ? new Date(row.stockDate).toLocaleString() : null
+      stockDate: row.stockDate || null // shown exactly as stored in the DB (no new Date() re-parse)
     };
   }
 

@@ -4,6 +4,7 @@ import { ApiService } from '../service/api.service';
 import { SwalService } from '../service/swal.service';
 import { AppComponent } from '../app.component';
 import { ReportColumn } from '../components/report-table/report-table.component';
+import { ReportDates } from '../components/report-table/report-dates';
 
 @Component({
   selector: 'app-location-mapping-report',
@@ -14,8 +15,8 @@ export class LocationMappingReportComponent implements OnInit {
   flagset: boolean = false;
   filterForm!: FormGroup;
   searchTerm: string = '';
-  private defaultFromDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  private defaultToDate = new Date().toISOString().split('T')[0];
+  private defaultFromDate = ReportDates.daysAgo(30);
+  private defaultToDate = ReportDates.daysAgo(0);
 
   columns: ReportColumn[] = [
     { header: 'Location Code', data: 'locationCode', sortable: true },

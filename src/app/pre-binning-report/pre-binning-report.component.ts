@@ -4,6 +4,7 @@ import { ApiService } from '../service/api.service';
 import { SwalService } from '../service/swal.service';
 import { AppComponent } from '../app.component';
 import { ReportColumn } from '../components/report-table/report-table.component';
+import { ReportDates } from '../components/report-table/report-dates';
 
 @Component({
   selector: 'app-pre-binning-report',
@@ -14,8 +15,8 @@ export class PreBinningReportComponent implements OnInit {
   flagset: boolean = false;
   filterForm!: FormGroup;
   searchTerm: string = '';
-  private defaultFromDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  private defaultToDate = new Date().toISOString().split('T')[0];
+  private defaultFromDate = ReportDates.daysAgo(30);
+  private defaultToDate = ReportDates.daysAgo(0);
 
   columns: ReportColumn[] = [
     { header: 'GRN No', data: 'grnNo', sortable: true },
@@ -27,16 +28,16 @@ export class PreBinningReportComponent implements OnInit {
     { header: 'Item Group', data: 'itemGroup', sortable: true },
     { header: 'Binned Qty', data: 'binnedQty', sortable: true, sum: true },
     { header: 'Requested Qty', data: 'requestedQty', sortable: true, sum: true },
-    { header: 'Binning Status', data: 'binningStatus', sortable: true },
-    { header: 'Item Status', data: 'itemStatus', sortable: true },
+    { header: 'Scanned Units', data: 'scannedUnits' },
+    { header: 'Box Status', data: 'binningStatus', sortable: true },
     { header: 'Category', data: 'itemMaster.category' },
     { header: 'Description', data: 'itemMaster.description' },
     { header: 'Color', data: 'itemMaster.color' },
     { header: 'Size', data: 'itemMaster.size' },
     { header: 'Style', data: 'itemMaster.style' },
     { header: 'Bin Capacity', data: 'itemMaster.binCapacity' },
-    { header: 'Created By', data: 'createdBy' },
-    { header: 'Created Date', data: 'createdDate', sortable: true }
+    { header: 'Completed By', data: 'createdBy', sortable: true },
+    { header: 'Completed Date', data: 'createdDate', sortable: true }
   ];
 
   rows: any[] = [];

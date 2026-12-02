@@ -116,8 +116,9 @@ export class RackInventoryComponent implements OnInit {
     return ['warehouseCode', 'rackCode', 'itemCode', 'itemName', 'itemGroup', 'includeEmpty'].filter((k) => !!v[k]).length;
   }
 
+  /** The API sends report timestamps exactly as stored in the DB ("YYYY-MM-DD HH:mm:ss"); re-parsing them with new Date() shifted the time. */
   private formatDate(value: any): string | null {
-    return value ? new Date(value).toLocaleString() : null;
+    return value || null;
   }
 
   private toDisplayRow(row: any): any {

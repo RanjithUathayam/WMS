@@ -113,7 +113,8 @@ export class RackManagementReportComponent implements OnInit {
       this.loading = false;
       this.appComponent.hideLoading();
       if (res.success) {
-        this.rows = (res.data || []).map((r: any) => ({ ...r, createdAt: r.createdAt ? new Date(r.createdAt).toLocaleString() : null }));
+        // createdAt comes from the API exactly as stored in the DB — don't re-parse it with new Date() (that shifted the time).
+        this.rows = res.data || [];
         this.totalRecords = res.pagination.totalRecords;
         this.totalPages = res.pagination.totalPages;
         this.totals = res.totals || {};

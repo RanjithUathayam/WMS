@@ -63,9 +63,7 @@
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="status">Status :</label>
         <app-search-select inputId="status" formControlName="status" searchPlaceholder="Search status..."
-          [options]="[{ value: 'Pending', label: 'Pending' }, { value: 'Completed', label: 'Completed' },
-            { value: 'Approve', label: 'Approved' }, { value: 'PartialApprove', label: 'Partially Approved' },
-            { value: 'ShortClose', label: 'Short Closed' }, { value: 'Reject', label: 'Rejected' }]"></app-search-select>
+          [options]="[{ value: 'COMPLETED', label: 'Completed' }, { value: 'IN_PROGRESS', label: 'In Progress' }]"></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">
