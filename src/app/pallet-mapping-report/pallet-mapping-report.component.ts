@@ -3,7 +3,8 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { ApiService } from '../service/api.service';
 import { SwalService } from '../service/swal.service';
 import { AppComponent } from '../app.component';
-import { ReportColumn } from '../components/report-table/report-table.component';
+import { ReportColumn, ReportRowAction } from '../components/report-table/report-table.component';
+import Swal from 'sweetalert2';
 import { ReportDates } from '../components/report-table/report-dates';
 
 @Component({
@@ -46,6 +47,7 @@ export class PalletMappingReportComponent implements OnInit {
   sortDir: string = 'DESC';
   totals: { [key: string]: number } = {};
   warehouses: any[] = [];
+  rowActions: ReportRowAction[] = [];
 
   constructor(private apiservice: ApiService, private swal: SwalService, private appComponent: AppComponent, private fb: FormBuilder) { }
 
@@ -60,8 +62,107 @@ export class PalletMappingReportComponent implements OnInit {
       fromDate: [this.defaultFromDate],
       toDate: [this.defaultToDate]
     });
+    this.rowActions = this.buildRowActions();
     this.loadWarehouses();
     this.load();
+  }
+
+  /** Change Pallet needs palletMapping_modifies, Delete needs palletMapping_deletes (Admin gets both — same as the API). */
+  private buildRowActions(): ReportRowAction[] {
+    let rights: string[] = [];
+    try { rights = JSON.parse(localStorage.getItem('WMS-Rights') || '[]') || []; } catch { rights = []; }
+    const isAdmin = (localStorage.getItem('UserGroup') || '').toLowerCase() === 'admin'
+      || (localStorage.getItem('UserName') || '').toLowerCase() === 'admin';
+    const has = (pattern: string) => isAdmin || rights.some((r: any) => String(r).trim().toLowerCase() === pattern.toLowerCase());
+
+    const actions: ReportRowAction[] = [];
+    if (has('palletMapping_modifies')) {
+      actions.push({ key: 'change', label: 'Change Pallet', icon: 'fa-exchange' });
+    }
+    if (has('palletMapping_deletes')) {
+      actions.push({ key: 'delete', label: 'Delete', icon: 'fa-trash', cssClass: 'danger' });
+    }
+    return actions;
+  }
+
+  onRowAction(evt: { action: string, row: any }): void {
+    if (evt.action === 'change') this.changePallet(evt.row);
+    if (evt.action === 'delete') this.deleteBoxMapping(evt.row);
+  }
+
+  deleteBoxMapping(row: any): void {
+    const boxNumber = row?.boxNumber;
+    const palletId = row?.palletId;
+    if (!boxNumber) return;
+    Swal.fire({
+      title: 'Delete Box Mapping?',
+      html: `Box <b>${this.escape(boxNumber)}</b> will be removed from pallet <b>${this.escape(palletId)}</b>.<br>` +
+        `Its stock on this pallet's location (if any) is removed too, and the box can be mapped again.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Delete'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      this.appComponent.showLoading('Deleting...');
+      this.apiservice.deletePalletBoxMapping({ boxNumber }).subscribe((res: any) => {
+        this.appComponent.hideLoading();
+        if (res?.success) {
+          this.swal.success_ok('Deleted', res.message || `Box ${boxNumber} removed from pallet ${palletId}.`, true);
+          this.load();
+        } else {
+          this.swal.error('Delete Failed', res?.message || 'Failed to delete the box mapping.');
+        }
+      }, (err: any) => {
+        this.appComponent.hideLoading();
+        this.swal.error('Delete Failed', err?.error?.message || 'Failed to delete the box mapping.');
+      });
+    });
+  }
+
+  changePallet(row: any): void {
+    const boxNumber = row?.boxNumber;
+    const palletId = row?.palletId;
+    if (!boxNumber) return;
+    Swal.fire({
+      title: 'Change Pallet',
+      html: `Move box <b>${this.escape(boxNumber)}</b> from pallet <b>${this.escape(palletId)}</b> to:`,
+      input: 'text',
+      inputPlaceholder: 'Enter / scan new Pallet ID',
+      inputAttributes: { autocapitalize: 'off', autocomplete: 'off' },
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Move',
+      inputValidator: (value: string) => {
+        const v = (value || '').trim();
+        if (!v) return 'Pallet ID is required.';
+        if (v === palletId) return 'Box is already on this pallet.';
+        return null;
+      }
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      const newPalletId = String(result.value || '').trim();
+      this.appComponent.showLoading('Moving box...');
+      this.apiservice.changePalletBoxMapping({ boxNumber, newPalletId }).subscribe((res: any) => {
+        this.appComponent.hideLoading();
+        if (res?.success) {
+          const location = res.data?.targetLocationCode ? ` (location ${res.data.targetLocationCode})` : '';
+          this.swal.success_ok('Pallet Changed', (res.message || `Box ${boxNumber} moved to pallet ${newPalletId}.`) + location, true);
+          this.load();
+        } else {
+          this.swal.error('Change Failed', res?.message || 'Failed to change the pallet.');
+        }
+      }, (err: any) => {
+        this.appComponent.hideLoading();
+        this.swal.error('Change Failed', err?.error?.message || 'Failed to change the pallet.');
+      });
+    });
+  }
+
+  private escape(value: any): string {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
   }
 
   loadWarehouses(): void {

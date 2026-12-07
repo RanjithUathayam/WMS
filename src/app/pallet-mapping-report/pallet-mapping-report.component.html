@@ -11,6 +11,7 @@
         <div>
           <app-report-table [columns]="columns" [rows]="rows" [loading]="loading" [page]="page" [pageSize]="pageSize"
             [totalRecords]="totalRecords" [totalPages]="totalPages" [sortBy]="sortBy" [sortDir]="sortDir" [totals]="totals"
+            [rowActions]="rowActions" (actionClick)="onRowAction($event)"
             (pageChange)="onPageChange($event)" (sortChange)="onSortChange($event)"></app-report-table>
         </div>
       </div>

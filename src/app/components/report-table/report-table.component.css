@@ -158,3 +158,34 @@ tbody tr.clickable-row:hover {
     background: #c7ccd1;
     cursor: not-allowed;
 }
+
+.col-actions {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.row-action-btn {
+  border: 1px solid #3085d6;
+  background: #fff;
+  color: #3085d6;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  margin: 0 2px;
+  cursor: pointer;
+}
+
+.row-action-btn:hover {
+  background: #3085d6;
+  color: #fff;
+}
+
+.row-action-btn.danger {
+  border-color: #d33;
+  color: #d33;
+}
+
+.row-action-btn.danger:hover {
+  background: #d33;
+  color: #fff;
+}

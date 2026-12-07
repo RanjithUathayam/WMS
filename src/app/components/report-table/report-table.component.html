@@ -7,12 +7,19 @@
           {{ col.header }}
           <i class="fa mr-1" [ngClass]="sortIcon(col)" aria-hidden="true" *ngIf="col.sortable"></i>
         </th>
+        <th *ngIf="rowActions?.length" class="col-actions">Actions</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let row of rows; let i = index" [class.clickable-row]="rowClickable" (click)="onRowClick(row)">
         <td>{{ (page - 1) * pageSize + i + 1 }}</td>
         <td *ngFor="let col of columns" [class.link-cell]="rowClickable && col.link">{{ getValue(row, col.data) ?? '-' }}</td>
+        <td *ngIf="rowActions?.length" class="col-actions">
+          <button *ngFor="let action of rowActions" type="button" class="row-action-btn" [ngClass]="action.cssClass || ''"
+            [title]="action.label" (click)="onActionClick($event, action, row)">
+            <i *ngIf="action.icon" class="fa" [ngClass]="action.icon" aria-hidden="true"></i> {{ action.label }}
+          </button>
+        </td>
       </tr>
     </tbody>
   </table>

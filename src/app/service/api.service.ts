@@ -846,6 +846,15 @@ export class ApiService {
         return this.http.post(this.baseURL + 'label/print/confirm', data, { headers: this.option });
     }
 
+    // Pallet Mapping box corrections (mounted at /api/pallet-mapping).
+    deletePalletBoxMapping(data: { boxNumber: string }) {
+        return this.http.post(this.baseURL + 'pallet-mapping/boxdelete', data, { headers: this.option });
+    }
+
+    changePalletBoxMapping(data: { boxNumber: string, newPalletId: string }) {
+        return this.http.post(this.baseURL + 'pallet-mapping/boxchange', data, { headers: this.option });
+    }
+
     // Reports (Pre-Binning / Pallet Mapping / Location Mapping / Inventory Details) — mounted at /api/reports.
     // apiCall is one of: 'prebinning' | 'palletmapping' | 'locationmapping' | 'inventorydetails'.
     private buildReportParams(filters: any, page?: number, pageSize?: number, sortBy?: string, sortDir?: string, exportFormat?: string): URLSearchParams {
