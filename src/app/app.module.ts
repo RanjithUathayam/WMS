@@ -42,6 +42,7 @@ import { InventoryDetailsReportComponent } from './inventory-details-report/inve
 import { WarehouseStockReportComponent } from './warehouse-stock-report/warehouse-stock-report.component';
 import { RackInventoryComponent } from './rack-inventory/rack-inventory.component';
 import { RackManagementReportComponent } from './rack-management-report/rack-management-report.component';
+import { AppSettingsComponent } from './app-settings/app-settings.component';
 import { SearchSelectComponent } from './components/search-select/search-select.component';
 import { SelectOptionsPipe } from './components/search-select/select-options.pipe';
 import { UserControlComponent } from './main/user-control/user-control.component';
@@ -75,6 +76,7 @@ import { UserlogComponent } from './userlog/userlog.component';
     WarehouseStockReportComponent,
     RackInventoryComponent,
     RackManagementReportComponent,
+    AppSettingsComponent,
     SearchSelectComponent,
     SelectOptionsPipe,
     InventoryListComponent,

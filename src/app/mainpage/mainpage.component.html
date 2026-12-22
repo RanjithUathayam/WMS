@@ -72,6 +72,9 @@
           <button class="sidebar-link" type="button" (click)="selectTab('LocationMaster'); closeMobileSidebar()" [ngClass]="{ 'is-selected': selectedTab === 'LocationMaster' }">
             <i class="fa fa-map-marker mr-2"></i>Location Master
           </button>
+          <button class="sidebar-link" type="button" *ngIf="menuRights.master_settings_list" (click)="selectTab('app_settings'); closeMobileSidebar()" [ngClass]="{ 'is-selected': selectedTab === 'app_settings' }">
+            <i class="fa fa-sliders mr-2"></i>Settings
+          </button>
         </div>
       </div>
 

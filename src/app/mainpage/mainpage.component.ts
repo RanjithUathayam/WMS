@@ -169,6 +169,9 @@ export class MainpageComponent implements OnInit {
       this.menuRights.report_rackManagement_list = true;
       // Pick List screens call /api/picking/*, which the backend gates on picking_creates.
       this.menuRights.picking_creates = true;
+      // Masters > Settings (/api/settings/*) — see sql/AppSettings_Schema.sql.
+      this.menuRights.master_module = true;
+      this.menuRights.master_settings_list = true;
     }
  
     this.tagEmergency = router.url.split('/')[2];
@@ -428,6 +431,10 @@ export class MainpageComponent implements OnInit {
     if (this.router.url.includes('mainpage/rack_inventory')) {
       this.mySelectedTab = 'Inventory';
       this.selectedTab = 'rack_inventory';
+    }
+    if (this.router.url.includes('mainpage/app_settings')) {
+      this.mySelectedTab = 'Masters';
+      this.selectedTab = 'app_settings';
     }
 
     this.showSelectedTab(); // Ensure that the selected tab is highlighted

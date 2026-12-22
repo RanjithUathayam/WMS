@@ -25,6 +25,7 @@ import { InventoryDetailsReportComponent } from './inventory-details-report/inve
 import { WarehouseStockReportComponent } from './warehouse-stock-report/warehouse-stock-report.component';
 import { RackInventoryComponent } from './rack-inventory/rack-inventory.component';
 import { RackManagementReportComponent } from './rack-management-report/rack-management-report.component';
+import { AppSettingsComponent } from './app-settings/app-settings.component';
 import { PickListComponent } from './pick-list/pick-list.component';
 import { PickListDetailComponent } from './pick-list/pick-list-detail/pick-list-detail.component';
 
@@ -57,6 +58,7 @@ const routes: Routes = [
         { path: 'warehouse_stock_report', component: WarehouseStockReportComponent },
         { path: 'rack_inventory', component: RackInventoryComponent },
         { path: 'rack_management_report', component: RackManagementReportComponent },
+        { path: 'app_settings', component: AppSettingsComponent },
     ]
   }
 

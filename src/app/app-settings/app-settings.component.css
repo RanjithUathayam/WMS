@@ -1,0 +1,133 @@
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 900px;
+}
+
+.settings-heading {
+  color: var(--report-primary, #0f2a43);
+  font-weight: 600;
+}
+
+.settings-hint {
+  color: #5f6b7a;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.settings-empty {
+  color: #5f6b7a;
+  padding: 1rem 0;
+}
+
+.setting-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 900px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.75rem;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 8px;
+}
+
+.setting-module {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #5f6b7a;
+}
+
+.setting-title {
+  font-weight: 600;
+  color: #1d2733;
+  margin: 0.15rem 0 0.25rem;
+}
+
+.setting-description {
+  font-size: 0.9rem;
+  color: #3d4855;
+}
+
+.setting-meta {
+  font-size: 0.8rem;
+  color: #5f6b7a;
+  margin-top: 0.4rem;
+}
+
+.setting-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 70px;
+}
+
+.setting-state {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-top: 0.3rem;
+  color: #8a96a3;
+}
+
+.setting-state.is-on {
+  color: #1e8e3e;
+}
+
+/* Toggle switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 28px;
+  margin: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: #c4ccd5;
+  border-radius: 28px;
+  transition: background 0.2s;
+}
+
+.slider::before {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 3px;
+  top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.switch input:checked + .slider {
+  background: #1e8e3e;
+}
+
+.switch input:checked + .slider::before {
+  transform: translateX(24px);
+}
+
+.switch input:focus-visible + .slider {
+  outline: 2px solid #3085d6;
+  outline-offset: 2px;
+}
+
+.switch.is-disabled .slider {
+  cursor: wait;
+  opacity: 0.6;
+}

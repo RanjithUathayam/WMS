@@ -222,6 +222,14 @@ export class ApiService {
     return this.http.put(this.baseURL + url, data, { 'headers': this.option });
   }
 
+  // Application settings (Masters > Settings) — mounted at /api/settings.
+  getAppSettings() {
+    return this.http.get(this.baseURL + 'settings/appsettings', { 'headers': this.getauthenticateToken() });
+  }
+  updateAppSetting(data: { settingKey: string; value: boolean }) {
+    return this.http.put(this.baseURL + 'settings/appsettingsupdate', data, { 'headers': this.getauthenticateToken() });
+  }
+
   // Location Master (Warehouse / Row / Location) — mounted at /api/location.
   // Warehouse and Row are read-only here: the backend only exposes GET routes
   // for them (no create/update/status-toggle endpoints), so there are no

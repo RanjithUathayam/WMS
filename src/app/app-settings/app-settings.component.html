@@ -1,0 +1,35 @@
+<section>
+  <div class="container-fluid">
+    <div class="px-4 pt-3">
+      <div class="settings-header">
+        <h5 class="settings-heading mb-0"><i class="fa fa-sliders mr-2" aria-hidden="true"></i>Settings</h5>
+        <button class="btn btn-link btn-sm p-0" type="button" (click)="load()" title="Refresh" aria-label="Refresh">
+          <i class="fa fa-refresh" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="settings-hint"><i class="fa fa-info-circle mr-1" aria-hidden="true"></i>These switches apply to all warehouses and devices. A change takes effect on the next scan.</p>
+
+      <div *ngIf="loading && settings.length === 0" class="settings-empty">Loading settings...</div>
+      <div *ngIf="!loading && settings.length === 0" class="settings-empty">No settings found.</div>
+
+      <div class="setting-card" *ngFor="let setting of settings">
+        <div class="setting-text">
+          <span class="setting-module">{{ setting.module }}</span>
+          <div class="setting-title">{{ setting.title }}</div>
+          <div class="setting-description">{{ setting.description }}</div>
+          <div class="setting-meta" *ngIf="setting.updatedBy">
+            Last changed by <b>{{ setting.updatedBy }}</b><span *ngIf="setting.updatedAt"> on {{ setting.updatedAt }}</span>
+          </div>
+        </div>
+        <div class="setting-control">
+          <label class="switch" [class.is-disabled]="savingKey === setting.settingKey">
+            <input type="checkbox" [checked]="setting.value" [disabled]="savingKey === setting.settingKey"
+              (change)="toggle(setting, $event)" [attr.aria-label]="setting.title">
+            <span class="slider"></span>
+          </label>
+          <span class="setting-state" [class.is-on]="setting.value">{{ setting.value ? 'ON' : 'OFF' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
