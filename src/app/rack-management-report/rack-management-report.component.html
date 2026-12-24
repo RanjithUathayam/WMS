@@ -4,7 +4,7 @@
       <div class="col-12">
         <div class="px-4 pt-2">
           <app-report-toolbar [searchValue]="searchTerm" [activeFilterCount]="activeFilterCount"
-            searchPlaceholder="Search: Transaction No, Type, Warehouse, Rack, Item, GRN No, Unique No, User..."
+            searchPlaceholder="Search: Transaction No, Type, Warehouse, Location Code, Item, GRN No, Unique No, User..."
             (searchChange)="onSearchChange($event)" (filterClick)="openSidebar()"
             (exportClick)="export($event)" (clearAll)="clear()"></app-report-toolbar>
 
@@ -12,6 +12,7 @@
             <span class="rack-chip">Transactions: <b>{{ totals['transactionCount'] || 0 }}</b></span>
             <span class="rack-chip"><i class="fa fa-arrow-down mr-1" aria-hidden="true"></i>Stored Qty: <b>{{ totals['storedQty'] || 0 }}</b></span>
             <span class="rack-chip"><i class="fa fa-arrow-up mr-1" aria-hidden="true"></i>Picked Qty: <b>{{ totals['pickedQty'] || 0 }}</b></span>
+            <span class="rack-chip"><i class="fa fa-trash mr-1" aria-hidden="true"></i>Deleted Qty: <b>{{ totals['deletedQty'] || 0 }}</b></span>
             <span class="rack-chip">Net Movement: <b>{{ netQty }}</b></span>
           </div>
         </div>
@@ -44,7 +45,7 @@
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100" for="transactionType">Type :</label>
         <app-search-select inputId="transactionType" formControlName="transactionType" searchPlaceholder="Search type..."
-          [options]="[{ value: 'STORE', label: 'Rack Store' }, { value: 'PICK', label: 'Rack Picking' }]"></app-search-select>
+          [options]="[{ value: 'STORE', label: 'Rack Store' }, { value: 'PICK', label: 'Rack Picking' }, { value: 'DELETE', label: 'Deleted (Web)' }]"></app-search-select>
       </div>
 
       <div class="positionset p-2 py-3">
@@ -54,7 +55,7 @@
       </div>
 
       <div class="positionset p-2 py-3">
-        <label class="filter_label w-100" for="rackCode">Rack :</label>
+        <label class="filter_label w-100" for="rackCode">Location Code :</label>
         <input type="text" id="rackCode" class="form-control" formControlName="rackCode">
       </div>
 

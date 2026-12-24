@@ -863,6 +863,23 @@ export class ApiService {
         return this.http.post(this.baseURL + 'pallet-mapping/boxchange', data, { headers: this.option });
     }
 
+    // Pallet Mapping Report multi-select delete: removes the boxes from their pallets and, when
+    // deletePreBinning is true, their pre-binning data too. Response data: { requested, deleted[], failed[] }.
+    bulkDeletePalletBoxes(data: { boxNumbers: string[], deletePreBinning: boolean }) {
+        return this.http.post(this.baseURL + 'pallet-mapping/boxbulkdelete', data, { headers: this.option });
+    }
+
+    // Pre-Binning Report multi-select delete (boxes already mapped to a pallet are refused).
+    bulkDeletePreBinningBoxes(data: { boxes: { boxNumber: string, whsCode: string }[] }) {
+        return this.http.post(this.baseURL + 'pre-binning/prebinboxdelete', data, { headers: this.option });
+    }
+
+    // Rack Inventory: Location Code based item delete (needs inventory_rack_deletes). wholeLocation = true
+    // deletes every item in the given locations. Response data: { deleted[], failed[] }.
+    deleteRackInventoryItems(data: { items: { warehouseCode: string, locationCode: string, itemCode: string }[], wholeLocation: boolean }) {
+        return this.http.post(this.baseURL + 'rack/rackinventorydelete', data, { headers: this.option });
+    }
+
     // Reports (Pre-Binning / Pallet Mapping / Location Mapping / Inventory Details) — mounted at /api/reports.
     // apiCall is one of: 'prebinning' | 'palletmapping' | 'locationmapping' | 'inventorydetails'.
     private buildReportParams(filters: any, page?: number, pageSize?: number, sortBy?: string, sortDir?: string, exportFormat?: string): URLSearchParams {

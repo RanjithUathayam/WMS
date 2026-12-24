@@ -5,12 +5,16 @@ import { SwalService } from '../service/swal.service';
 import { AppComponent } from '../app.component';
 import { ReportColumn } from '../components/report-table/report-table.component';
 import { SearchSelectOption } from '../components/search-select/search-select.component';
+import { escapeHtml, hasReportRight } from '../components/report-table/report-bulk';
+import Swal from 'sweetalert2';
 
 /**
  * Rack Inventory — current loose-item stock held in racks (Rack Store / Rack Picking on the HHT),
  * one row per warehouse + rack + item (GET /reports/rackinventory). Rack stock is a separate ledger
  * from the pallet / box inventory, so it is shown on its own screen.
- * Clicking a row opens the Store / Pick movements behind that rack + item (GET /reports/racktransactions).
+ * Clicking a row opens the Store / Pick / Delete movements behind that location + item (GET /reports/racktransactions).
+ * Users with inventory_rack_deletes can select rows and delete those items (or every item) from their
+ * Location Code (POST /rack/rackinventorydelete).
  */
 @Component({
   selector: 'app-rack-inventory',
@@ -24,7 +28,7 @@ export class RackInventoryComponent implements OnInit {
 
   columns: ReportColumn[] = [
     { header: 'Warehouse', data: 'warehouseCode', sortable: true },
-    { header: 'Rack', data: 'rackCode', sortable: true, link: true },
+    { header: 'Location Code', data: 'rackCode', sortable: true, link: true },
     { header: 'Item Code', data: 'itemCode', sortable: true, link: true },
     { header: 'Item Name', data: 'itemMaster.itemName', sortable: true },
     { header: 'Item Group', data: 'itemGroup', sortable: true },
@@ -62,8 +66,9 @@ export class RackInventoryComponent implements OnInit {
     { header: 'Unique No', data: 'uniqueNumber' },
     { header: 'Stored Qty', data: 'storedQty', sortable: true, sum: true },
     { header: 'Picked Qty', data: 'pickedQty', sortable: true, sum: true },
-    { header: 'Rack Qty Before', data: 'qtyBefore', sortable: true },
-    { header: 'Rack Qty After', data: 'qtyAfter', sortable: true },
+    { header: 'Deleted Qty', data: 'deletedQty', sortable: true, sum: true },
+    { header: 'Qty Before', data: 'qtyBefore', sortable: true },
+    { header: 'Qty After', data: 'qtyAfter', sortable: true },
     { header: 'User', data: 'createdBy', sortable: true },
     { header: 'Device', data: 'deviceId' }
   ];
@@ -79,6 +84,15 @@ export class RackInventoryComponent implements OnInit {
   detailSortDir: string = 'DESC';
   detailTotals: { [key: string]: number } = {};
 
+  // ---- Location Code based delete (needs inventory_rack_deletes) ----
+  // Keyed by warehouse + location + item, which is unique per rack inventory row.
+  canDelete: boolean = false;
+  selectedKeys: Set<string> = new Set<string>();
+  private selectedRows: Map<string, any> = new Map<string, any>();
+  readonly rowKey = (row: any): string =>
+    (row?.warehouseCode && row?.rackCode && row?.itemCode && Number(row?.quantity) > 0)
+      ? `${row.warehouseCode}|${row.rackCode}|${row.itemCode}` : '';
+
   constructor(private apiservice: ApiService, private swal: SwalService, private appComponent: AppComponent, private fb: FormBuilder) { }
 
   ngOnInit(): void {
@@ -90,6 +104,7 @@ export class RackInventoryComponent implements OnInit {
       itemGroup: [''],
       includeEmpty: [false]
     });
+    this.canDelete = hasReportRight('inventory_rack_deletes');
     this.loadWarehouses();
     this.load();
   }
@@ -154,12 +169,14 @@ export class RackInventoryComponent implements OnInit {
   }
 
   onSearchChange(term: string): void {
+    this.clearSelection();
     this.searchTerm = term;
     this.page = 1;
     this.load();
   }
 
   searchData(): void {
+    this.clearSelection();
     this.page = 1;
     this.load();
     if (this.flagset) this.closesidebar();
@@ -279,9 +296,103 @@ export class RackInventoryComponent implements OnInit {
   }
 
   exportDetails(format: string): void {
-    const fileName = `Rack_Movements_${this.selectedRow?.rackCode}_${this.selectedRow?.itemCode}`;
+    const fileName = `Location_Movements_${this.selectedRow?.rackCode}_${this.selectedRow?.itemCode}`;
     this.apiservice.exportReportData('racktransactions', this.buildDetailFilters(), this.detailSortBy, this.detailSortDir, format, fileName,
       (err: any) => this.swal.error('Export Failed', err?.error?.message || 'Failed to export the rack movements.'));
+  }
+
+  // ---- Location Code based delete ----
+  onSelectionToggle(evt: { rows: any[], selected: boolean }): void {
+    const keys = new Set(this.selectedKeys);
+    for (const row of evt.rows) {
+      const key = this.rowKey(row);
+      if (!key) continue;
+      if (evt.selected) { keys.add(key); this.selectedRows.set(key, row); } else { keys.delete(key); this.selectedRows.delete(key); }
+    }
+    this.selectedKeys = keys;
+  }
+
+  clearSelection(): void {
+    this.selectedKeys = new Set<string>();
+    this.selectedRows.clear();
+  }
+
+  /** Distinct warehouse + location codes of the selected rows. */
+  get selectedLocations(): { warehouseCode: string, locationCode: string }[] {
+    const seen = new Map<string, { warehouseCode: string, locationCode: string }>();
+    this.selectedRows.forEach((row) => seen.set(`${row.warehouseCode}|${row.rackCode}`, { warehouseCode: row.warehouseCode, locationCode: row.rackCode }));
+    return Array.from(seen.values());
+  }
+
+  /** Deletes the selected items from their Location Code, or (checkbox) every item in those locations. */
+  deleteSelected(): void {
+    const rows = Array.from(this.selectedRows.values());
+    if (!rows.length) return;
+    const locations = this.selectedLocations;
+    const locationList = locations.slice(0, 10).map((l) => `<b>${escapeHtml(l.locationCode)}</b> (${escapeHtml(l.warehouseCode)})`).join(', ')
+      + (locations.length > 10 ? ` and ${locations.length - 10} more` : '');
+    const itemList = rows.slice(0, 10).map((r) => `<b>${escapeHtml(r.rackCode)}</b> / ${escapeHtml(r.itemCode)} (${escapeHtml(r.quantity)})`).join('<br>')
+      + (rows.length > 10 ? `<br>and ${rows.length - 10} more` : '');
+    Swal.fire({
+      title: `Delete ${rows.length} Item${rows.length > 1 ? 's' : ''}?`,
+      html: `<div style="text-align:left;max-height:200px;overflow:auto;font-size:0.9rem">${itemList}</div><br>` +
+        `The rack quantity of these items is set to 0 and their labelled pieces are released. ` +
+        `Each delete is recorded as a Delete (RD) movement.<br><br>Location Code(s): ${locationList}`,
+      icon: 'warning',
+      input: 'checkbox',
+      inputValue: 0,
+      inputPlaceholder: `Delete ALL items in ${locations.length > 1 ? `these ${locations.length} locations` : 'this location'}`,
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Delete'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      const wholeLocation = !!result.value;
+      const items = rows.map((r) => ({ warehouseCode: r.warehouseCode, locationCode: r.rackCode, itemCode: r.itemCode }));
+      this.appComponent.showLoading('Deleting...');
+      this.apiservice.deleteRackInventoryItems({ items, wholeLocation }).subscribe((res: any) => {
+        this.appComponent.hideLoading();
+        this.showDeleteResult(res, wholeLocation);
+      }, (err: any) => {
+        this.appComponent.hideLoading();
+        this.swal.error('Delete Failed', err?.error?.message || 'Failed to delete the selected items.');
+      });
+    });
+  }
+
+  private showDeleteResult(res: any, wholeLocation: boolean): void {
+    if (!res?.data) {
+      this.swal.error('Delete Failed', res?.message || 'Failed to delete the selected items.');
+      return;
+    }
+    const deleted: any[] = res.data.deleted || [];
+    const failed: any[] = res.data.failed || [];
+    // Items that failed stay selected so they can be retried; deleted ones are dropped.
+    const keys = new Set(this.selectedKeys);
+    const drop = (key: string) => { keys.delete(key); this.selectedRows.delete(key); };
+    deleted.forEach((d) => drop(`${d.warehouseCode}|${d.locationCode}|${d.itemCode}`));
+    if (wholeLocation) {
+      const failedLocations = new Set(failed.map((f) => `${f.warehouseCode}|${f.locationCode}`));
+      Array.from(this.selectedRows.entries()).forEach(([key, row]) => {
+        if (!failedLocations.has(`${row.warehouseCode}|${row.rackCode}`)) drop(key);
+      });
+    }
+    this.selectedKeys = keys;
+
+    const qty = deleted.reduce((sum, d) => sum + (Number(d.qty) || 0), 0);
+    const failedHtml = failed.length
+      ? `<div style="text-align:left;max-height:220px;overflow:auto;margin-top:8px;font-size:0.9rem"><p class="mb-1">Not deleted:</p><ul class="mb-0 pl-3">` +
+        failed.map((f) => `<li><b>${escapeHtml(f.locationCode)}</b>${f.itemCode ? ' / ' + escapeHtml(f.itemCode) : ''}: ${escapeHtml(f.message)}</li>`).join('') +
+        `</ul></div>`
+      : '';
+    Swal.fire({
+      title: failed.length ? (deleted.length ? 'Partially Deleted' : 'Delete Failed') : 'Deleted',
+      html: `${deleted.length} item(s) deleted (total qty ${qty}).` + failedHtml,
+      icon: failed.length ? (deleted.length ? 'warning' : 'error') : 'success',
+      confirmButtonColor: '#3085d6'
+    });
+    if (deleted.length) this.load();
   }
 
   // ---- Filter sidebar ----

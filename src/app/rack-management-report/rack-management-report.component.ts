@@ -27,7 +27,7 @@ export class RackManagementReportComponent implements OnInit {
     { header: 'Type', data: 'transactionType', sortable: true },
     { header: 'Date', data: 'createdAt', sortable: true },
     { header: 'Warehouse', data: 'warehouseCode', sortable: true },
-    { header: 'Rack', data: 'rackCode', sortable: true },
+    { header: 'Location Code', data: 'rackCode', sortable: true },
     { header: 'Line', data: 'lineNum' },
     { header: 'Item Code', data: 'itemCode', sortable: true },
     { header: 'Item Name', data: 'itemMaster.itemName', sortable: true },
@@ -37,8 +37,9 @@ export class RackManagementReportComponent implements OnInit {
     { header: 'Unique No', data: 'uniqueNumber' },
     { header: 'Stored Qty', data: 'storedQty', sortable: true, sum: true },
     { header: 'Picked Qty', data: 'pickedQty', sortable: true, sum: true },
-    { header: 'Rack Qty Before', data: 'qtyBefore', sortable: true },
-    { header: 'Rack Qty After', data: 'qtyAfter', sortable: true },
+    { header: 'Deleted Qty', data: 'deletedQty', sortable: true, sum: true },
+    { header: 'Qty Before', data: 'qtyBefore', sortable: true },
+    { header: 'Qty After', data: 'qtyAfter', sortable: true },
     { header: 'User', data: 'createdBy', sortable: true },
     { header: 'Device', data: 'deviceId' }
   ];
@@ -101,9 +102,9 @@ export class RackManagementReportComponent implements OnInit {
     return count;
   }
 
-  /** Net movement for the filtered set (stored in − picked out). */
+  /** Net movement for the filtered set (stored in − picked out − deleted from the web Rack Inventory). */
   get netQty(): number {
-    return (this.totals['storedQty'] || 0) - (this.totals['pickedQty'] || 0);
+    return (this.totals['storedQty'] || 0) - (this.totals['pickedQty'] || 0) - (this.totals['deletedQty'] || 0);
   }
 
   load(): void {

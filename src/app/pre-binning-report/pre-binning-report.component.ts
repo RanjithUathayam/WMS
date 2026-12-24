@@ -5,6 +5,8 @@ import { SwalService } from '../service/swal.service';
 import { AppComponent } from '../app.component';
 import { ReportColumn } from '../components/report-table/report-table.component';
 import { ReportDates } from '../components/report-table/report-dates';
+import { boxListHtml, failuresHtml, hasReportRight } from '../components/report-table/report-bulk';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-pre-binning-report',
@@ -51,6 +53,13 @@ export class PreBinningReportComponent implements OnInit {
   totals: { [key: string]: number } = {};
   warehouses: any[] = [];
 
+  // Multi-select delete (needs preBinning_deletes). Rows are box lines, so the key is the box
+  // (warehouse + box number): every line of a box selects together and the whole box is deleted.
+  canBulkDelete: boolean = false;
+  selectedKeys: Set<string> = new Set<string>();
+  private selectedBoxes = new Map<string, { boxNumber: string, whsCode: string }>();
+  readonly rowKey = (row: any): string => (row?.binId ? `${row.whsCode || ''}|${row.binId}` : '');
+
   constructor(private apiservice: ApiService, private swal: SwalService, private appComponent: AppComponent, private fb: FormBuilder) { }
 
   ngOnInit(): void {
@@ -64,8 +73,78 @@ export class PreBinningReportComponent implements OnInit {
       fromDate: [this.defaultFromDate],
       toDate: [this.defaultToDate]
     });
+    this.canBulkDelete = hasReportRight('preBinning_deletes');
     this.loadWarehouses();
     this.load();
+  }
+
+  onSelectionToggle(evt: { rows: any[], selected: boolean }): void {
+    const next = new Set(this.selectedKeys);
+    for (const row of evt.rows) {
+      const key = this.rowKey(row);
+      if (!key) continue;
+      if (evt.selected) {
+        next.add(key);
+        this.selectedBoxes.set(key, { boxNumber: String(row.binId), whsCode: row.whsCode || '' });
+      } else {
+        next.delete(key);
+        this.selectedBoxes.delete(key);
+      }
+    }
+    this.selectedKeys = next;
+  }
+
+  clearSelection(): void {
+    this.selectedKeys = new Set<string>();
+    this.selectedBoxes.clear();
+  }
+
+  /** Deletes the whole selected boxes (all their items). Boxes already mapped to a pallet are refused by the API. */
+  bulkDelete(): void {
+    const boxes = Array.from(this.selectedBoxes.values());
+    if (!boxes.length) return;
+    Swal.fire({
+      title: `Delete ${boxes.length} Box${boxes.length > 1 ? 'es' : ''}?`,
+      html: `${boxListHtml(boxes.map((b) => b.boxNumber))}<br><br>` +
+        `The whole box is deleted (every item scanned into it) and its binned qty is taken off the GRN. ` +
+        `Boxes already mapped to a pallet are skipped — delete those from the Pallet Mapping Report.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Delete'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      this.appComponent.showLoading('Deleting...');
+      this.apiservice.bulkDeletePreBinningBoxes({ boxes }).subscribe((res: any) => {
+        this.appComponent.hideLoading();
+        this.showBulkResult(res);
+      }, (err: any) => {
+        this.appComponent.hideLoading();
+        this.swal.error('Delete Failed', err?.error?.message || 'Failed to delete the selected boxes.');
+      });
+    });
+  }
+
+  private showBulkResult(res: any): void {
+    const deleted: any[] = res?.data?.deleted || [];
+    const failed: any[] = res?.data?.failed || [];
+    const requested = res?.data?.requested ?? (deleted.length + failed.length);
+    // Failed boxes stay selected; deleted ones are dropped.
+    const next = new Set(this.selectedKeys);
+    deleted.forEach((d) => {
+      const key = `${d.whsCode || ''}|${d.boxNumber}`;
+      next.delete(key);
+      this.selectedBoxes.delete(key);
+    });
+    this.selectedKeys = next;
+    Swal.fire({
+      title: failed.length ? (deleted.length ? 'Partially Deleted' : 'Delete Failed') : 'Deleted',
+      html: `${deleted.length} of ${requested} box(es) deleted.` + failuresHtml(failed),
+      icon: failed.length ? (deleted.length ? 'warning' : 'error') : 'success',
+      confirmButtonColor: '#3085d6'
+    });
+    if (deleted.length) this.load();
   }
 
   loadWarehouses(): void {
@@ -100,6 +179,7 @@ export class PreBinningReportComponent implements OnInit {
   }
 
   onSearchChange(term: string): void {
+    this.clearSelection();
     this.searchTerm = term;
     this.page = 1;
     this.load();
@@ -133,6 +213,7 @@ export class PreBinningReportComponent implements OnInit {
   }
 
   searchData(): void {
+    this.clearSelection();
     this.page = 1;
     this.load();
   }

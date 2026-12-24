@@ -6,6 +6,7 @@ import { AppComponent } from '../app.component';
 import { ReportColumn, ReportRowAction } from '../components/report-table/report-table.component';
 import Swal from 'sweetalert2';
 import { ReportDates } from '../components/report-table/report-dates';
+import { boxListHtml, escapeHtml, failuresHtml, hasReportRight } from '../components/report-table/report-bulk';
 
 @Component({
   selector: 'app-pallet-mapping-report',
@@ -49,6 +50,11 @@ export class PalletMappingReportComponent implements OnInit {
   warehouses: any[] = [];
   rowActions: ReportRowAction[] = [];
 
+  // Multi-select delete (needs palletMapping_deletes). Keyed by box number: all lines of a box select together.
+  canBulkDelete: boolean = false;
+  selectedKeys: Set<string> = new Set<string>();
+  readonly rowKey = (row: any): string => (row?.boxNumber ? String(row.boxNumber) : '');
+
   constructor(private apiservice: ApiService, private swal: SwalService, private appComponent: AppComponent, private fb: FormBuilder) { }
 
   ngOnInit(): void {
@@ -63,18 +69,14 @@ export class PalletMappingReportComponent implements OnInit {
       toDate: [this.defaultToDate]
     });
     this.rowActions = this.buildRowActions();
+    this.canBulkDelete = hasReportRight('palletMapping_deletes');
     this.loadWarehouses();
     this.load();
   }
 
   /** Change Pallet needs palletMapping_modifies, Delete needs palletMapping_deletes (Admin gets both — same as the API). */
   private buildRowActions(): ReportRowAction[] {
-    let rights: string[] = [];
-    try { rights = JSON.parse(localStorage.getItem('WMS-Rights') || '[]') || []; } catch { rights = []; }
-    const isAdmin = (localStorage.getItem('UserGroup') || '').toLowerCase() === 'admin'
-      || (localStorage.getItem('UserName') || '').toLowerCase() === 'admin';
-    const has = (pattern: string) => isAdmin || rights.some((r: any) => String(r).trim().toLowerCase() === pattern.toLowerCase());
-
+    const has = hasReportRight;
     const actions: ReportRowAction[] = [];
     if (has('palletMapping_modifies')) {
       actions.push({ key: 'change', label: 'Change Pallet', icon: 'fa-exchange' });
@@ -110,6 +112,7 @@ export class PalletMappingReportComponent implements OnInit {
         this.appComponent.hideLoading();
         if (res?.success) {
           this.swal.success_ok('Deleted', res.message || `Box ${boxNumber} removed from pallet ${palletId}.`, true);
+          this.onSelectionToggle({ rows: [row], selected: false });
           this.load();
         } else {
           this.swal.error('Delete Failed', res?.message || 'Failed to delete the box mapping.');
@@ -162,7 +165,69 @@ export class PalletMappingReportComponent implements OnInit {
   }
 
   private escape(value: any): string {
-    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
+    return escapeHtml(value);
+  }
+
+  onSelectionToggle(evt: { rows: any[], selected: boolean }): void {
+    const next = new Set(this.selectedKeys);
+    for (const row of evt.rows) {
+      const key = this.rowKey(row);
+      if (!key) continue;
+      if (evt.selected) next.add(key); else next.delete(key);
+    }
+    this.selectedKeys = next;
+  }
+
+  clearSelection(): void {
+    this.selectedKeys = new Set<string>();
+  }
+
+  /** Deletes the selected boxes' pallet mapping and (by default) their pre-binning data. */
+  bulkDelete(): void {
+    const boxNumbers = Array.from(this.selectedKeys);
+    if (!boxNumbers.length) return;
+    Swal.fire({
+      title: `Delete ${boxNumbers.length} Box${boxNumbers.length > 1 ? 'es' : ''}?`,
+      html: `${boxListHtml(boxNumbers)}<br><br>` +
+        `The selected boxes are removed from their pallets and their stock on the pallet's location (if any) is removed.`,
+      icon: 'warning',
+      input: 'checkbox',
+      inputValue: 1,
+      inputPlaceholder: 'Also delete the Pre-Binning data of these boxes',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Delete'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      const deletePreBinning = !!result.value;
+      this.appComponent.showLoading('Deleting...');
+      this.apiservice.bulkDeletePalletBoxes({ boxNumbers, deletePreBinning }).subscribe((res: any) => {
+        this.appComponent.hideLoading();
+        this.showBulkResult(res, deletePreBinning);
+      }, (err: any) => {
+        this.appComponent.hideLoading();
+        this.swal.error('Delete Failed', err?.error?.message || 'Failed to delete the selected boxes.');
+      });
+    });
+  }
+
+  private showBulkResult(res: any, deletePreBinning: boolean): void {
+    const deleted: any[] = res?.data?.deleted || [];
+    const failed: any[] = res?.data?.failed || [];
+    const requested = res?.data?.requested ?? (deleted.length + failed.length);
+    // Boxes that failed stay selected so they can be retried / looked at; deleted ones are dropped.
+    const next = new Set(this.selectedKeys);
+    deleted.forEach((d) => next.delete(String(d.boxNumber)));
+    this.selectedKeys = next;
+    const what = deletePreBinning ? 'pallet mapping and Pre-Binning data' : 'pallet mapping';
+    Swal.fire({
+      title: failed.length ? (deleted.length ? 'Partially Deleted' : 'Delete Failed') : 'Deleted',
+      html: `${deleted.length} of ${requested} box(es) deleted (${what}).` + failuresHtml(failed),
+      icon: failed.length ? (deleted.length ? 'warning' : 'error') : 'success',
+      confirmButtonColor: '#3085d6'
+    });
+    if (deleted.length) this.load();
   }
 
   loadWarehouses(): void {
@@ -197,6 +262,7 @@ export class PalletMappingReportComponent implements OnInit {
   }
 
   onSearchChange(term: string): void {
+    this.clearSelection();
     this.searchTerm = term;
     this.page = 1;
     this.load();
@@ -230,6 +296,7 @@ export class PalletMappingReportComponent implements OnInit {
   }
 
   searchData(): void {
+    this.clearSelection();
     this.page = 1;
     this.load();
   }

@@ -8,9 +8,17 @@
             (searchChange)="onSearchChange($event)" (filterClick)="openSidebar()"
             (exportClick)="export($event)" (clearAll)="clear()"></app-report-toolbar>
         </div>
+        <div class="bulk-bar" *ngIf="canBulkDelete && selectedKeys.size > 0">
+          <span><b>{{ selectedKeys.size }}</b> box{{ selectedKeys.size > 1 ? 'es' : '' }} selected</span>
+          <button type="button" class="bulk-btn danger" (click)="bulkDelete()">
+            <i class="fa fa-trash" aria-hidden="true"></i> Delete Selected
+          </button>
+          <button type="button" class="bulk-btn" (click)="clearSelection()">Clear Selection</button>
+        </div>
         <div>
           <app-report-table [columns]="columns" [rows]="rows" [loading]="loading" [page]="page" [pageSize]="pageSize"
             [totalRecords]="totalRecords" [totalPages]="totalPages" [sortBy]="sortBy" [sortDir]="sortDir" [totals]="totals"
+            [selectable]="canBulkDelete" [rowKey]="rowKey" [selectedKeys]="selectedKeys" (selectionToggle)="onSelectionToggle($event)"
             (pageChange)="onPageChange($event)" (sortChange)="onSortChange($event)"></app-report-table>
         </div>
       </div>

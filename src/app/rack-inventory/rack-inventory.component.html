@@ -4,14 +4,14 @@
       <div class="col-12">
         <div class="px-4 pt-2">
           <app-report-toolbar [searchValue]="searchTerm" [activeFilterCount]="activeFilterCount"
-            searchPlaceholder="Search: Warehouse, Rack, Item Code, Item Name, Group, User..."
+            searchPlaceholder="Search: Warehouse, Location Code, Item Code, Item Name, Group, User..."
             (searchChange)="onSearchChange($event)" (filterClick)="openSidebar()"
             (exportClick)="export($event)" (clearAll)="clear()"></app-report-toolbar>
 
           <div class="rack-summary">
-            <span class="detail-chip"><i class="fa fa-th mr-1" aria-hidden="true"></i>Racks: <b>{{ totals['rackCount'] || 0 }}</b></span>
+            <span class="detail-chip"><i class="fa fa-th mr-1" aria-hidden="true"></i>Locations: <b>{{ totals['rackCount'] || 0 }}</b></span>
             <span class="detail-chip"><i class="fa fa-cubes mr-1" aria-hidden="true"></i>Items: <b>{{ totals['itemCount'] || 0 }}</b></span>
-            <span class="detail-chip">Total Rack Qty: <b>{{ totals['quantity'] || 0 }}</b></span>
+            <span class="detail-chip">Total Qty: <b>{{ totals['quantity'] || 0 }}</b></span>
             <span class="detail-chip">Labelled Pieces: <b>{{ totals['labelledPieces'] || 0 }}</b></span>
             <span class="detail-chip">
               Last Updated: <b>{{ lastUpdatedDateTime | date: 'dd-MM-yyyy hh:mm:ss a' }}</b>
@@ -20,12 +20,21 @@
               </button>
             </span>
           </div>
-          <p class="drill-hint mb-2"><i class="fa fa-info-circle mr-1" aria-hidden="true"></i>Loose items stored in racks through Rack Store / Rack Picking (kept separately from pallet / box inventory). Click a row to view its store and pick movements.</p>
+          <p class="drill-hint mb-2"><i class="fa fa-info-circle mr-1" aria-hidden="true"></i>Loose items stored in racks through Rack Store / Rack Picking (kept separately from pallet / box inventory). Click a row to view its store, pick and delete movements.<span *ngIf="canDelete"> Tick rows to delete items from their Location Code.</span></p>
+        </div>
+        <div class="bulk-bar" *ngIf="canDelete && selectedKeys.size > 0">
+          <span><b>{{ selectedKeys.size }}</b> item{{ selectedKeys.size > 1 ? 's' : '' }} selected in
+            <b>{{ selectedLocations.length }}</b> location{{ selectedLocations.length > 1 ? 's' : '' }}</span>
+          <button type="button" class="bulk-btn danger" (click)="deleteSelected()">
+            <i class="fa fa-trash" aria-hidden="true"></i> Delete Selected
+          </button>
+          <button type="button" class="bulk-btn" (click)="clearSelection()">Clear Selection</button>
         </div>
         <div>
           <app-report-table [columns]="columns" [rows]="rows" [loading]="loading" [page]="page" [pageSize]="pageSize"
             [totalRecords]="totalRecords" [totalPages]="totalPages" [sortBy]="sortBy" [sortDir]="sortDir" [totals]="totals"
             [rowClickable]="true" (rowClick)="openDetails($event)"
+            [selectable]="canDelete" [rowKey]="rowKey" [selectedKeys]="selectedKeys" (selectionToggle)="onSelectionToggle($event)"
             (pageChange)="onPageChange($event)" (sortChange)="onSortChange($event)"></app-report-table>
         </div>
       </div>
@@ -44,8 +53,8 @@
       </p>
       <div class="detail-chips">
         <span class="detail-chip"><i class="fa fa-building-o mr-1" aria-hidden="true"></i>Warehouse: <b>{{ selectedRow?.warehouseCode }}</b></span>
-        <span class="detail-chip"><i class="fa fa-th mr-1" aria-hidden="true"></i>Rack: <b>{{ selectedRow?.rackCode }}</b></span>
-        <span class="detail-chip">Rack Qty: <b>{{ selectedRow?.quantity }}</b></span>
+        <span class="detail-chip"><i class="fa fa-th mr-1" aria-hidden="true"></i>Location Code: <b>{{ selectedRow?.rackCode }}</b></span>
+        <span class="detail-chip">Qty: <b>{{ selectedRow?.quantity }}</b></span>
         <span class="detail-chip">Labelled Pieces: <b>{{ selectedRow?.labelledPieces }}</b></span>
         <span class="detail-chip">Transactions: <b>{{ detailTotals['transactionCount'] || 0 }}</b></span>
       </div>
@@ -59,7 +68,7 @@
     <div class="detail-stage-bar">
       <label for="detailType" class="mb-0 mr-2">Type :</label>
       <app-search-select inputId="detailType" class="detail-stage-select" [ngModel]="detailType" (ngModelChange)="onDetailTypeChange($event)"
-        [options]="[{ value: 'STORE', label: 'Store' }, { value: 'PICK', label: 'Pick' }]" searchPlaceholder="Search type..."></app-search-select>
+        [options]="[{ value: 'STORE', label: 'Store' }, { value: 'PICK', label: 'Pick' }, { value: 'DELETE', label: 'Delete' }]" searchPlaceholder="Search type..."></app-search-select>
     </div>
     <app-report-toolbar [searchValue]="detailSearch" [showFilter]="false"
       searchPlaceholder="Search: Transaction No, GRN No, Unique No, User..."
@@ -96,7 +105,7 @@
       </div>
 
       <div class="positionset p-2 py-3">
-        <label class="filter_label w-100" for="rackCode">Rack :</label>
+        <label class="filter_label w-100" for="rackCode">Location Code :</label>
         <input type="text" id="rackCode" class="form-control" formControlName="rackCode">
       </div>
 
@@ -118,7 +127,7 @@
       <div class="positionset p-2 py-3">
         <label class="filter_label w-100 d-flex align-items-center mb-0" for="includeEmpty">
           <input type="checkbox" id="includeEmpty" class="mr-2" formControlName="includeEmpty">
-          Include fully picked (zero qty) rack items
+          Include fully picked / deleted (zero qty) items
         </label>
       </div>
 

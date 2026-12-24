@@ -2,6 +2,11 @@
   <table class="table table-bordered table-striped mb-2">
     <thead class="fixed-header">
       <tr>
+        <th *ngIf="selectable" class="col-select">
+          <input type="checkbox" title="Select all on this page" aria-label="Select all rows on this page"
+            [checked]="allOnPageSelected" [indeterminate]="someOnPageSelected" [disabled]="!rows?.length"
+            (change)="onToggleAll($event)">
+        </th>
         <th class="col-sno">S.No</th>
         <th *ngFor="let col of columns" [class.sortable-col]="col.sortable" (click)="onSort(col)">
           {{ col.header }}
@@ -11,7 +16,11 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let row of rows; let i = index" [class.clickable-row]="rowClickable" (click)="onRowClick(row)">
+      <tr *ngFor="let row of rows; let i = index" [class.clickable-row]="rowClickable" [class.selected-row]="selectable && isSelected(row)" (click)="onRowClick(row)">
+        <td *ngIf="selectable" class="col-select" (click)="$event.stopPropagation()">
+          <input type="checkbox" aria-label="Select row" [checked]="isSelected(row)" [disabled]="!rowKey(row)"
+            (change)="onToggleRow($event, row)">
+        </td>
         <td>{{ (page - 1) * pageSize + i + 1 }}</td>
         <td *ngFor="let col of columns" [class.link-cell]="rowClickable && col.link">{{ getValue(row, col.data) ?? '-' }}</td>
         <td *ngIf="rowActions?.length" class="col-actions">

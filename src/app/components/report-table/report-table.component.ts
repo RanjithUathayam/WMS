@@ -41,10 +41,44 @@ export class ReportTableComponent {
   /** Opt-in: buttons shown on every row; clicking one emits actionClick and does not trigger rowClick. */
   @Input() rowActions: ReportRowAction[] = [];
 
+  /**
+   * Opt-in multi-select: shows a checkbox column. The parent owns the selection (so it survives paging):
+   * rowKey maps a row to its selection key (rows sharing a key, e.g. lines of the same box, select
+   * together), selectedKeys is the current selection, and selectionToggle reports each change.
+   */
+  @Input() selectable: boolean = false;
+  @Input() rowKey: (row: any) => string = () => '';
+  @Input() selectedKeys: Set<string> = new Set<string>();
+
   @Output() pageChange = new EventEmitter<number>();
   @Output() sortChange = new EventEmitter<{ sortBy: string, sortDir: string }>();
   @Output() rowClick = new EventEmitter<any>();
   @Output() actionClick = new EventEmitter<{ action: string, row: any }>();
+  @Output() selectionToggle = new EventEmitter<{ rows: any[], selected: boolean }>();
+
+  isSelected(row: any): boolean {
+    const key = this.rowKey(row);
+    return !!key && this.selectedKeys.has(key);
+  }
+
+  /** Header checkbox state: checked when every selectable row on this page is selected. */
+  get allOnPageSelected(): boolean {
+    const keyed = this.rows.filter((row) => !!this.rowKey(row));
+    return keyed.length > 0 && keyed.every((row) => this.selectedKeys.has(this.rowKey(row)));
+  }
+
+  get someOnPageSelected(): boolean {
+    return !this.allOnPageSelected && this.rows.some((row) => this.isSelected(row));
+  }
+
+  onToggleRow(event: Event, row: any): void {
+    event.stopPropagation();
+    this.selectionToggle.emit({ rows: [row], selected: (event.target as HTMLInputElement).checked });
+  }
+
+  onToggleAll(event: Event): void {
+    this.selectionToggle.emit({ rows: this.rows.filter((row) => !!this.rowKey(row)), selected: (event.target as HTMLInputElement).checked });
+  }
 
   onActionClick(event: Event, action: ReportRowAction, row: any): void {
     event.stopPropagation();
