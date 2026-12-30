@@ -1,0 +1,56 @@
+.st-alert {
+  margin: 0 0 14px;
+}
+
+.st-filter-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  /* the warehouse dropdown panels must not be clipped */
+  overflow: visible;
+}
+
+.st-field {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.st-arrow {
+  padding-bottom: 12px;
+  color: var(--pl-muted);
+}
+
+.st-wide {
+  width: 100%;
+}
+
+.st-lines {
+  padding: 0 12px 12px 56px !important;
+  background: var(--pl-soft);
+}
+
+.st-status-select {
+  min-width: 230px;
+}
+
+.st-status--SCANNING { background: #e0efff; color: #0c4a80; }
+.st-status--MISMATCH { background: #ffe4e6; color: #9f1239; }
+.st-status--PENDING_APPROVAL { background: #fef3c7; color: #92400e; }
+.st-status--VERIFIED,
+.st-status--DC_CREATED,
+.st-status--READY { background: #ede9fe; color: #5b21b6; }
+.st-status--DISPATCHED,
+.st-status--RECEIVED { background: #e0f2fe; color: #075985; }
+.st-status--CLOSED { background: #dcfce7; color: #166534; }
+
+@media (max-width: 760px) {
+  .st-arrow {
+    display: none;
+  }
+
+  .st-lines {
+    padding-left: 12px !important;
+  }
+}

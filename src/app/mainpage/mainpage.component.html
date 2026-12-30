@@ -132,7 +132,7 @@
         </div>
       </div>
 
-      <div class="sidebar-group" *ngIf="menuRights.operation_module || menuRights.picking_creates">
+      <div class="sidebar-group" *ngIf="menuRights.operation_module || menuRights.picking_creates || menuRights.stockTransfer_creates">
         <button class="sidebar-toggle sidebar-toggle--primary"
           type="button"
           (click)="changeTab('Operations'); closeAllMenus()"
@@ -161,6 +161,9 @@
           </button>
           <button class="sidebar-link sidebar-link--teal" type="button" *ngIf="menuRights.picking_creates" (click)="selectTab('pick_list'); closeMobileSidebar()" [ngClass]="{ 'is-selected': selectedTab === 'pick_list' }">
             <i class="fa-solid fa-list-check mr-2"></i>Pick List
+          </button>
+          <button class="sidebar-link sidebar-link--teal" type="button" *ngIf="menuRights.stockTransfer_creates" (click)="selectTab('stock_transfer'); closeMobileSidebar()" [ngClass]="{ 'is-selected': selectedTab === 'stock_transfer' }">
+            <i class="fa-solid fa-truck-ramp-box mr-2"></i>Stock Transfer
           </button>
         </div>
       </div>

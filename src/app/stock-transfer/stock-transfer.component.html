@@ -1,0 +1,166 @@
+<section class="pl-shell">
+
+  <div class="pl-hero">
+    <div>
+      <p class="pl-eyebrow">Operations</p>
+      <h2>Stock Transfer</h2>
+      <p class="pl-hero-copy">Select an SAP stock transfer document, scan it box by box at the ASRS, and send it to the Dispatch Warehouse.</p>
+    </div>
+    <button type="button" class="pl-ghost-btn" (click)="refresh()"><i class="fa-solid fa-rotate"></i>Refresh</button>
+  </div>
+
+  <div class="pl-tabs" role="tablist">
+    <button type="button" role="tab" class="pl-tab" [class.is-active]="activeTab === 'documents'" (click)="setTab('documents')">
+      <i class="fa-solid fa-file-import"></i>ST Documents
+    </button>
+    <button type="button" role="tab" class="pl-tab" [class.is-active]="activeTab === 'transfers'" (click)="setTab('transfers')">
+      <i class="fa-solid fa-truck-ramp-box"></i>Transfers
+    </button>
+  </div>
+
+  <div *ngIf="error" class="pl-alert pl-alert--error st-alert" role="alert">
+    <i class="fa-solid fa-triangle-exclamation"></i>{{ error }}
+  </div>
+
+  <!-- ============================================================ ST documents -->
+  <ng-container *ngIf="activeTab === 'documents'">
+    <div class="pl-card st-filter-card">
+      <div class="st-field">
+        <label class="pl-label" for="stFrom">From Warehouse</label>
+        <app-search-select inputId="stFrom" [(ngModel)]="service.fromWarehouse" (selectionChange)="loadDocuments()"
+          [allLabel]="null" [options]="warehouseOptions" placeholder="Select From Warehouse" searchPlaceholder="Search warehouse..."></app-search-select>
+      </div>
+      <i class="fa-solid fa-arrow-right-long st-arrow" aria-hidden="true"></i>
+      <div class="st-field">
+        <label class="pl-label" for="stTo">To Warehouse</label>
+        <app-search-select inputId="stTo" [(ngModel)]="service.toWarehouse" (selectionChange)="loadDocuments()"
+          [allLabel]="null" [options]="warehouseOptions" placeholder="Select To Warehouse" searchPlaceholder="Search warehouse..."></app-search-select>
+      </div>
+      <div class="st-field">
+        <label class="pl-label" for="stSearch">Search</label>
+        <input id="stSearch" type="search" class="pl-input st-wide" placeholder="Document, request or item" [(ngModel)]="search">
+      </div>
+    </div>
+
+    <div *ngIf="blockedBy.length" class="pl-alert pl-alert--warn st-alert" role="alert">
+      <i class="fa-solid fa-lock"></i>
+      <span>New ST documents from {{ service.fromWarehouse }} are blocked until this quantity mismatch is approved:
+        <button type="button" class="pl-link-btn" *ngFor="let b of blockedBy" (click)="open(b.transferId)">
+          {{ b.transferNumber }} (document {{ b.docNum }})
+        </button>
+      </span>
+    </div>
+
+    <div class="pl-card">
+      <div class="pl-table-wrap" *ngIf="filteredDocuments.length">
+        <table class="pl-table">
+          <thead>
+            <tr>
+              <th></th><th>Document No</th><th>Date</th><th>Request No</th>
+              <th class="pl-num">Lines</th><th class="pl-num">Requested Qty</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let doc of filteredDocuments; trackBy: trackByDoc">
+              <tr>
+                <td>
+                  <button type="button" class="pl-btn pl-btn--outline pl-btn--sm" (click)="toggle(doc)"
+                    [attr.aria-expanded]="expanded.has(doc.docEntry)" [attr.aria-label]="'Lines of document ' + doc.docNum">
+                    <i class="fa-solid" [ngClass]="expanded.has(doc.docEntry) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                  </button>
+                </td>
+                <td class="pl-code">{{ doc.docNum }}</td>
+                <td>{{ doc.docDate | date: 'dd-MM-yyyy' }}</td>
+                <td>{{ doc.requestNos.join(', ') || '—' }}</td>
+                <td class="pl-num">{{ doc.lines.length }}</td>
+                <td class="pl-num pl-strong">{{ doc.totalRequestedQty | number: '1.0-3' }}</td>
+                <td>
+                  <span *ngIf="doc.transferStatus; else notStarted" class="pl-status" [ngClass]="'st-status--' + doc.transferStatus">
+                    {{ statusLabels[doc.transferStatus] }}
+                  </span>
+                  <ng-template #notStarted><span class="pl-badge pl-badge--closed">Not started</span></ng-template>
+                </td>
+                <td class="pl-num">
+                  <button type="button" class="pl-btn pl-btn--sm" [ngClass]="doc.transferId ? 'pl-btn--outline' : 'pl-btn--solid'"
+                    [disabled]="!doc.transferId && (blockedBy.length > 0 || startingDocEntry !== null)" (click)="select(doc)">
+                    <i *ngIf="startingDocEntry === doc.docEntry" class="fa-solid fa-spinner fa-spin"></i>
+                    {{ doc.transferId ? 'Open ' + doc.transferNumber : 'Select' }}
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="expanded.has(doc.docEntry)">
+                <td colspan="8" class="st-lines">
+                  <table class="pl-table pl-table--compact">
+                    <thead>
+                      <tr><th>Item Code</th><th>Item Name</th><th class="pl-num">Requested</th><th class="pl-num">Transferred</th><th class="pl-num">Pending</th><th>Unit</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let l of doc.lines">
+                        <td class="pl-code">{{ l.itemCode }}</td>
+                        <td>{{ l.itemName }}</td>
+                        <td class="pl-num pl-strong">{{ l.requestedQty | number: '1.0-3' }}</td>
+                        <td class="pl-num">{{ l.transferredQty | number: '1.0-3' }}</td>
+                        <td class="pl-num">{{ l.pendingQty | number: '1.0-3' }}</td>
+                        <td>{{ l.unit || '—' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="isLoadingDocuments" class="pl-loading"><i class="fa-solid fa-spinner fa-spin"></i>Loading ST documents…</div>
+      <div *ngIf="!isLoadingDocuments && !filteredDocuments.length" class="pl-empty">
+        <i class="fa-solid fa-warehouse"></i>
+        <h4>{{ sameWarehouse ? 'From and To Warehouse are the same'
+          : !documentsLoaded ? 'Select the From and To Warehouse' : search ? 'No matching documents' : 'No ST documents' }}</h4>
+        <p *ngIf="documentsLoaded && !search">No stock transfer documents were found for {{ service.fromWarehouse }} → {{ service.toWarehouse }}.</p>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ============================================================ Transfers -->
+  <div class="pl-card" *ngIf="activeTab === 'transfers'">
+    <div class="pl-toolbar">
+      <h3 class="pl-panel-title">Transfers</h3>
+      <div class="pl-filters">
+        <input type="search" class="pl-input" placeholder="Search ST, document or DC" aria-label="Search transfers" [(ngModel)]="transferSearch">
+        <app-search-select class="st-status-select" [(ngModel)]="statusFilter" (selectionChange)="loadTransfers()"
+          [allLabel]="null" [options]="statusOptions" searchPlaceholder="Search status..."></app-search-select>
+      </div>
+    </div>
+    <div class="pl-table-wrap" [class.is-loading]="isLoadingTransfers">
+      <table class="pl-table" *ngIf="filteredTransfers.length">
+        <thead>
+          <tr>
+            <th>ST No</th><th>Status</th><th>Document No</th><th>From → To</th><th>Dispatch Warehouse</th>
+            <th class="pl-num">Requested</th><th class="pl-num">Scanned</th><th class="pl-num">Boxes</th><th>DC / SAP transfer</th><th>Started</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of filteredTransfers" class="pl-line-row" (click)="open(t.transferId)">
+            <td><button type="button" class="pl-link-btn pl-code" (click)="$event.stopPropagation(); open(t.transferId)">{{ t.transferNumber }}</button></td>
+            <td><span class="pl-status" [ngClass]="'st-status--' + t.status">{{ statusLabels[t.status] }}</span></td>
+            <td>{{ t.docNum }}</td>
+            <td>{{ t.fromWarehouse }} → {{ t.toWarehouse }}</td>
+            <td>{{ t.dispatchWarehouse || '—' }}</td>
+            <td class="pl-num">{{ t.requestedQty | number: '1.0-3' }}</td>
+            <td class="pl-num pl-strong">{{ t.scannedQty | number: '1.0-3' }}</td>
+            <td class="pl-num">{{ t.status === 'DISPATCHED' ? t.scannedReceiptCount + ' / ' + t.dispatchedBoxCount + ' received' : t.boxCount }}</td>
+            <td class="pl-sub">{{ t.dcNumber || '—' }}<br>{{ t.sapTransferDocNum || '—' }}</td>
+            <td>{{ t.createdAt | date: 'dd-MM-yyyy HH:mm' }}<div class="pl-sub">{{ t.createdBy }}</div></td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="isLoadingTransfers" class="pl-loading"><i class="fa-solid fa-spinner fa-spin"></i>Loading transfers…</div>
+      <div *ngIf="!isLoadingTransfers && !filteredTransfers.length && !error" class="pl-empty">
+        <i class="fa-solid fa-truck-ramp-box"></i>
+        <h4>No transfers</h4>
+        <p>Select a document on the ST Documents tab to start one.</p>
+      </div>
+    </div>
+  </div>
+</section>

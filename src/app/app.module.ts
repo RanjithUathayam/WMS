@@ -25,6 +25,8 @@ import { ExportModalComponent } from './components/export-modal/export-modal.com
 import { PopupComponent } from './components/popup/popup.component';
 import { PickListComponent } from './pick-list/pick-list.component';
 import { PickListDetailComponent } from './pick-list/pick-list-detail/pick-list-detail.component';
+import { StockTransferComponent } from './stock-transfer/stock-transfer.component';
+import { StockTransferDetailComponent } from './stock-transfer/stock-transfer-detail/stock-transfer-detail.component';
 import { GrnPushingComponent } from './grn-pushing/grn-pushing.component';
 import { HeaderComponent } from './header/header.component';
 import { LabelPrintComponent } from './label-print/label-print.component';
@@ -100,6 +102,8 @@ import { UserlogComponent } from './userlog/userlog.component';
     ReportToolbarComponent,
     ShortcutsComponent,
     SidenavComponent,
+    StockTransferComponent,
+    StockTransferDetailComponent,
     TableConfigComponent,
     UserControlComponent,
     UserEntryLogComponent,

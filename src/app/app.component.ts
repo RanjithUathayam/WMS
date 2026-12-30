@@ -61,6 +61,7 @@ export class AppComponent {
       '/mainpage/grn_pushing': 'GRN Pushing',
       '/mainpage/label_print': 'Label Print',
       '/mainpage/pick_list': 'Pick List',
+      '/mainpage/stock_transfer': 'Stock Transfer',
       '/mainpage/item': 'Item Master',
       '/mainpage/itemtransaction_list': 'Item Transaction ',
       '/mainpage/inventory_list/Inventory': 'Inventory List',

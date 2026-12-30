@@ -1,0 +1,186 @@
+.st-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+}
+
+.st-head-main {
+  flex: 1;
+  min-width: 240px;
+}
+
+.st-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.st-head-title h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--pl-navy);
+}
+
+.st-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 10px;
+  font-size: 0.86rem;
+}
+
+.st-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.st-steps li {
+  flex: 1 1 130px;
+  counter-increment: step;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--pl-line);
+  color: var(--pl-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.st-steps li::before {
+  content: counter(step) '. ';
+}
+
+.st-steps li.is-done {
+  background: #dcfce7;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.st-steps li.is-active {
+  background: var(--pl-blue);
+  border-color: var(--pl-blue);
+  color: #fff;
+}
+
+.st-panel {
+  padding: 18px;
+  border-color: #b9d7ef;
+  /* the Dispatch Warehouse dropdown must not be clipped */
+  overflow: visible;
+}
+
+.st-form,
+.st-actions,
+.st-scan-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.st-scan-form {
+  align-items: center;
+}
+
+.st-form .st-field {
+  max-width: 380px;
+}
+
+.st-form .st-field--wide {
+  flex-grow: 2;
+  max-width: none;
+}
+
+.st-scan {
+  width: 100%;
+  max-width: 460px;
+  height: 48px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.st-box-now {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.st-count {
+  margin-top: 8px;
+  color: var(--pl-amber);
+}
+
+.st-count b {
+  font-size: 1.6rem;
+}
+
+.st-count.is-complete,
+.st-ok {
+  color: var(--pl-green);
+}
+
+.st-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.st-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--pl-line);
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-mismatch {
+  margin-top: 12px;
+}
+
+.st-short {
+  min-height: 0;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.st-log {
+  padding: 14px 18px;
+}
+
+.st-log summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.st-log ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-log li {
+  padding: 8px 0;
+  border-top: 1px solid #eef2f6;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.st-log li .pl-sub {
+  display: block;
+}

@@ -1,0 +1,311 @@
+<section class="pl-shell">
+
+  <div class="pl-card st-head">
+    <button type="button" class="pl-icon-btn" (click)="back()" aria-label="Back to transfers"><i class="fa-solid fa-arrow-left"></i></button>
+    <div class="st-head-main">
+      <div class="st-head-title">
+        <h2>{{ detail?.transferNumber || (loadError ? 'Stock Transfer' : 'Loading…') }}</h2>
+        <span *ngIf="detail" class="pl-status pl-status--lg" [ngClass]="'st-status--' + detail.status">{{ statusLabels[detail.status] }}</span>
+      </div>
+      <div class="st-head-meta" *ngIf="detail">
+        <span><span class="pl-label">ST document</span><b>{{ detail.docNum }}</b></span>
+        <span *ngIf="detail.requestNos"><span class="pl-label">Request No</span>{{ detail.requestNos }}</span>
+        <span><span class="pl-label">From → To</span>{{ detail.fromWarehouse }} → {{ detail.toWarehouse }}</span>
+        <span *ngIf="detail.dispatchWarehouse"><span class="pl-label">Dispatch Warehouse</span><b>{{ detail.dispatchWarehouse }}</b></span>
+        <span *ngIf="detail.dcNumber"><span class="pl-label">DC No</span><b class="pl-code">{{ detail.dcNumber }}</b></span>
+        <span *ngIf="detail.sapTransferDocNum"><span class="pl-label">SAP Stock Transfer</span><b class="pl-code">{{ detail.sapTransferDocNum }}</b></span>
+      </div>
+    </div>
+    <button type="button" class="pl-btn pl-btn--outline" (click)="load()" [disabled]="isLoading || isWorking">
+      <i class="fa-solid fa-rotate" [class.fa-spin]="isLoading"></i>Refresh
+    </button>
+  </div>
+
+  <div *ngIf="loadError" class="pl-alert pl-alert--error st-alert" role="alert">
+    <i class="fa-solid fa-triangle-exclamation"></i>{{ loadError }}
+    <button type="button" class="pl-link-btn" (click)="load()">Retry</button>
+  </div>
+
+  <ng-container *ngIf="detail">
+    <ol class="st-steps">
+      <li *ngFor="let step of steps; let i = index" [class.is-active]="i === stepIndex" [class.is-done]="i < stepIndex"
+        [attr.aria-current]="i === stepIndex ? 'step' : null">{{ step.label }}</li>
+    </ol>
+
+    <div *ngIf="detail.mismatchBlock" class="pl-alert pl-alert--warn st-alert">
+      <i class="fa-solid fa-lock"></i>
+      <span>New ST requests from {{ detail.fromWarehouse }} are blocked until the quantities match or a manager approves the mismatch.</span>
+    </div>
+    <div *ngIf="lastRejection as r" class="pl-alert pl-alert--error st-alert">
+      <i class="fa-solid fa-circle-xmark"></i>
+      <span>{{ r.decidedBy }} rejected the mismatch: {{ r.decisionRemarks }} Recount or re-pick, then check the quantity again.</span>
+    </div>
+    <div *ngIf="actionError" class="pl-alert pl-alert--error st-alert" role="alert">
+      <i class="fa-solid fa-triangle-exclamation"></i>{{ actionError }}
+    </div>
+
+    <!-- ============================================================ Step panel -->
+    <div class="pl-card st-panel" [ngSwitch]="detail.status">
+
+      <!-- Scan boxes and items -->
+      <ng-container *ngSwitchCase="'SCANNING'">
+        <h3 class="pl-panel-title">{{ openBox ? 'Scan items into box ' + openBox.boxNumber : 'Scan a box' }}</h3>
+        <ng-container *ngTemplateOutlet="scanForm; context: { placeholder: openBox ? 'Scan item QR' : 'Scan box QR' }"></ng-container>
+        <p class="st-box-now" *ngIf="openBox"><b>In this box ({{ openBox.totalQty | number: '1.0-3' }}):</b> {{ boxContents(openBox) }}</p>
+        <div class="st-actions">
+          <button type="button" class="pl-btn pl-btn--success pl-btn--lg" *ngIf="openBox" (click)="completeBox()"
+            [disabled]="isWorking || !openBox.items.length">
+            <i class="fa-solid fa-box"></i>Box Completed
+          </button>
+          <button type="button" class="pl-btn pl-btn--solid pl-btn--lg" *ngIf="!openBox && detail.boxes.length" (click)="checkQuantity()" [disabled]="isWorking">
+            <i class="fa-solid fa-scale-balanced"></i>All items scanned: check quantity
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- Mismatch: reason and remarks -->
+      <ng-container *ngSwitchCase="'MISMATCH'">
+        <h3 class="pl-panel-title">Scanned Qty does not match Requested Qty</h3>
+        <ng-container *ngTemplateOutlet="mismatchTable"></ng-container>
+        <div class="st-form">
+          <div class="st-field">
+            <label class="pl-label" for="stReason">Reason</label>
+            <select id="stReason" class="pl-input st-wide" [(ngModel)]="reasonCode">
+              <option value="" disabled>Select a reason</option>
+              <option *ngFor="let r of detail.reasons" [value]="r.code">{{ r.label }}</option>
+            </select>
+          </div>
+          <div class="st-field st-field--wide">
+            <label class="pl-label" for="stRemarks">Remarks</label>
+            <input id="stRemarks" class="pl-input st-wide" maxlength="500" [(ngModel)]="remarks">
+          </div>
+        </div>
+        <div class="st-actions">
+          <button type="button" class="pl-btn pl-btn--solid" (click)="requestApproval()" [disabled]="isWorking || !reasonCode || !remarks.trim()">
+            <i class="fa-solid fa-paper-plane"></i>Send for approval
+          </button>
+          <button type="button" class="pl-btn pl-btn--outline" (click)="resumeScanning()" [disabled]="isWorking">Back to scanning</button>
+        </div>
+      </ng-container>
+
+      <!-- Manager decision -->
+      <ng-container *ngSwitchCase="'PENDING_APPROVAL'">
+        <h3 class="pl-panel-title">Waiting for the warehouse manager</h3>
+        <p class="st-box-now" *ngIf="detail.approvals[0] as a"><b>{{ a.reason }}:</b> {{ a.remarks }}
+          <span class="pl-sub">{{ a.requestedBy }}, {{ a.requestedAt | date: 'dd-MM-yyyy HH:mm' }}</span></p>
+        <ng-container *ngTemplateOutlet="mismatchTable"></ng-container>
+        <ng-container *ngIf="canApprove; else noRight">
+          <div class="st-form">
+            <div class="st-field st-field--wide">
+              <label class="pl-label" for="stDecision">Manager remarks (required to reject)</label>
+              <input id="stDecision" class="pl-input st-wide" maxlength="500" [(ngModel)]="decisionRemarks">
+            </div>
+          </div>
+          <div class="st-actions">
+            <button type="button" class="pl-btn pl-btn--success" (click)="decide('APPROVED')" [disabled]="isWorking">
+              <i class="fa-solid fa-check"></i>Approve mismatch
+            </button>
+            <button type="button" class="pl-btn pl-btn--danger-outline" (click)="decide('REJECTED')" [disabled]="isWorking || !decisionRemarks.trim()">
+              <i class="fa-solid fa-xmark"></i>Reject: recount or re-pick
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #noRight><p class="pl-panel-copy">Your user group does not have the mismatch approval right.</p></ng-template>
+      </ng-container>
+
+      <!-- Dispatch Warehouse -> DC + SAP Stock Transfer -->
+      <ng-container *ngSwitchCase="'VERIFIED'">
+        <h3 class="pl-panel-title">Select the Dispatch Warehouse</h3>
+        <p class="pl-panel-copy">Selecting it generates the Delivery Challan and posts the Stock Transfer in SAP.</p>
+        <div class="st-form">
+          <div class="st-field">
+            <label class="pl-label" for="stDispatch">Dispatch Warehouse</label>
+            <app-search-select inputId="stDispatch" [(ngModel)]="dispatchWarehouse" (selectionChange)="onDispatchWarehouseSelected()"
+              [disabled]="isWorking" [allLabel]="null" [options]="warehouseOptions" placeholder="Select warehouse" searchPlaceholder="Search warehouse..."></app-search-select>
+          </div>
+        </div>
+        <p class="pl-loading" *ngIf="isBusy"><i class="fa-solid fa-spinner fa-spin"></i>Generating DC and posting to SAP…</p>
+      </ng-container>
+
+      <ng-container *ngSwitchCase="'DC_CREATED'">
+        <h3 class="pl-panel-title">DC {{ detail.dcNumber }} is generated; the Stock Transfer is not in SAP yet</h3>
+        <p class="pl-panel-copy" *ngIf="detail.lastError">Last error: {{ detail.lastError }}</p>
+        <div class="st-actions">
+          <button type="button" class="pl-btn pl-btn--solid" (click)="retryDocuments()" [disabled]="isWorking">
+            <i class="fa-solid" [ngClass]="isBusy ? 'fa-spinner fa-spin' : 'fa-rotate-right'"></i>Retry SAP posting
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-container *ngSwitchCase="'READY'">
+        <h3 class="pl-panel-title">Dispatch {{ detail.boxes.length }} box(es) to {{ detail.dispatchWarehouse }}</h3>
+        <p class="pl-panel-copy">Send the boxes with DC {{ detail.dcNumber }}. The box count is recorded and must match at receipt.</p>
+        <div class="st-actions">
+          <button type="button" class="pl-btn pl-btn--solid pl-btn--lg" (click)="dispatch()" [disabled]="isWorking">
+            <i class="fa-solid fa-truck"></i>Dispatch boxes
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- Receipt -->
+      <ng-container *ngSwitchCase="'DISPATCHED'">
+        <h3 class="pl-panel-title">Scan every box received at {{ detail.dispatchWarehouse }}</h3>
+        <div class="st-count" [class.is-complete]="receivedBoxes === detail.dispatchedBoxCount">
+          <b>{{ receivedBoxes }} / {{ detail.dispatchedBoxCount }}</b> boxes received
+        </div>
+        <ng-container *ngTemplateOutlet="scanForm; context: { placeholder: 'Scan box QR' }"></ng-container>
+        <p class="st-box-now" *ngIf="missingBoxes.length"><b>Not received yet:</b>
+          <ng-container *ngFor="let b of missingBoxes; let last = last">{{ b.boxNumber }}{{ last ? '' : ', ' }}</ng-container></p>
+        <div class="st-actions">
+          <button type="button" class="pl-btn pl-btn--success pl-btn--lg" (click)="completeReceipt()" [disabled]="isWorking || missingBoxes.length > 0">
+            <i class="fa-solid fa-check-double"></i>Complete receipt
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- Putaway -->
+      <ng-container *ngSwitchCase="'RECEIVED'">
+        <h3 class="pl-panel-title">Map pallet and location</h3>
+        <p class="pl-panel-copy">All ticked boxes go on this pallet. Untick the boxes that go on another pallet.</p>
+        <div class="st-checks">
+          <label *ngFor="let b of pendingPutaway">
+            <input type="checkbox" [checked]="!excludedBoxes.has(b.boxNumber)" (change)="toggleBox(b.boxNumber)" [disabled]="isWorking">{{ b.boxNumber }}
+          </label>
+        </div>
+        <form class="st-form" (ngSubmit)="putaway()" autocomplete="off">
+          <div class="st-field">
+            <label class="pl-label" for="stPallet">Pallet</label>
+            <input #scanInput id="stPallet" name="pallet" class="pl-input st-scan" placeholder="Scan pallet" [(ngModel)]="palletId"
+              (keydown.enter)="$event.preventDefault(); onPalletScanned()" [readonly]="isWorking">
+          </div>
+          <div class="st-field">
+            <label class="pl-label" for="stLocation">Location</label>
+            <input #locationInput id="stLocation" name="location" class="pl-input st-scan" placeholder="Scan location" [(ngModel)]="locationCode" [readonly]="isWorking">
+          </div>
+          <button type="submit" class="pl-btn pl-btn--solid pl-btn--lg"
+            [disabled]="isWorking || !palletId.trim() || !locationCode.trim() || !selectedForPallet.length">
+            <i class="fa-solid fa-location-dot"></i>Map {{ selectedForPallet.length }} box(es)
+          </button>
+        </form>
+        <div class="pl-alert pl-alert--ok pl-alert--inline" *ngIf="scanMessage" role="status"><i class="fa-solid fa-check"></i>{{ scanMessage }}</div>
+      </ng-container>
+
+      <ng-container *ngSwitchCase="'CLOSED'">
+        <h3 class="pl-panel-title"><i class="fa-solid fa-circle-check st-ok"></i>Transfer closed</h3>
+        <p class="pl-panel-copy">{{ detail.receivedBoxCount }} box(es) received and put away on {{ detail.closedAt | date: 'dd-MM-yyyy HH:mm' }}.</p>
+      </ng-container>
+    </div>
+
+    <!-- ============================================================ Items -->
+    <div class="pl-card">
+      <div class="pl-toolbar">
+        <h3 class="pl-panel-title">Items</h3>
+        <span class="pl-chip">Scanned {{ scannedTotal | number: '1.0-3' }} of {{ requestedTotal | number: '1.0-3' }}</span>
+      </div>
+      <div class="pl-table-wrap">
+        <table class="pl-table">
+          <thead>
+            <tr>
+              <th>Item Code</th><th>Item Name</th><th>Unit</th><th class="pl-num">Requested</th><th class="pl-num">Scanned</th>
+              <th class="pl-num">Difference</th><th class="pl-num" *ngIf="detail.dispatchedAt">Received</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of detail.items">
+              <td class="pl-code">{{ i.itemCode }}</td>
+              <td>{{ i.itemName }}</td>
+              <td>{{ i.unit || '—' }}</td>
+              <td class="pl-num">{{ i.requestedQty | number: '1.0-3' }}</td>
+              <td class="pl-num pl-strong">{{ i.scannedQty | number: '1.0-3' }}</td>
+              <td class="pl-num" [class.pl-danger-text]="i.differenceQty > 0 || (i.differenceQty < 0 && detail.status !== 'SCANNING')">
+                {{ i.differenceQty > 0 ? '+' : '' }}{{ i.differenceQty | number: '1.0-3' }}
+              </td>
+              <td class="pl-num" *ngIf="detail.dispatchedAt">{{ receivedQty(i.itemCode) | number: '1.0-3' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============================================================ Boxes -->
+    <div class="pl-card" *ngIf="detail.boxes.length">
+      <div class="pl-toolbar"><h3 class="pl-panel-title">Boxes ({{ detail.boxes.length }})</h3></div>
+      <div class="pl-table-wrap st-short">
+        <table class="pl-table">
+          <thead>
+            <tr><th>Box</th><th>Contents</th><th class="pl-num">Qty</th><th>Status</th><th>Pallet</th><th>Location</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let b of detail.boxes">
+              <td class="pl-code">{{ b.boxNumber }}</td>
+              <td>{{ boxContents(b) }}</td>
+              <td class="pl-num pl-strong">{{ b.totalQty | number: '1.0-3' }}</td>
+              <td>{{ b.putawayAt ? 'Put away' : b.receivedAt ? 'Received' : detail.dispatchedAt ? 'Dispatched' : b.status === 'OPEN' ? 'Open' : 'Completed' }}</td>
+              <td>{{ b.palletId || '—' }}</td>
+              <td>{{ b.locationCode || '—' }}</td>
+              <td class="pl-num">
+                <button type="button" class="pl-btn pl-btn--danger-outline pl-btn--sm" *ngIf="detail.status === 'SCANNING'"
+                  (click)="removeBox(b)" [disabled]="isWorking">Remove</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============================================================ Approvals and history -->
+    <div class="pl-card" *ngIf="detail.approvals.length">
+      <div class="pl-toolbar"><h3 class="pl-panel-title">Mismatch approvals</h3></div>
+      <div class="pl-table-wrap st-short">
+        <table class="pl-table">
+          <thead><tr><th>Reason</th><th>Remarks</th><th>Requested</th><th>Decision</th><th>Manager</th><th>Manager remarks</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let a of detail.approvals">
+              <td>{{ a.reason }}</td>
+              <td>{{ a.remarks }}</td>
+              <td>{{ a.requestedBy }}<div class="pl-sub">{{ a.requestedAt | date: 'dd-MM-yyyy HH:mm' }}</div></td>
+              <td>{{ a.status === 'APPROVED' ? 'Approved' : a.status === 'REJECTED' ? 'Rejected' : 'Pending' }}</td>
+              <td>{{ a.decidedBy || '—' }}<div class="pl-sub">{{ a.decidedAt | date: 'dd-MM-yyyy HH:mm' }}</div></td>
+              <td>{{ a.decisionRemarks || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="pl-card st-log">
+      <summary>History ({{ detail.log.length }})</summary>
+      <ul>
+        <li *ngFor="let l of detail.log"><span class="pl-sub">{{ l.createdAt | date: 'dd-MM-yyyy HH:mm' }} · {{ l.createdBy }}</span>{{ l.message }}</li>
+      </ul>
+    </details>
+  </ng-container>
+
+  <!-- ============================================================ Shared templates -->
+  <ng-template #scanForm let-placeholder="placeholder">
+    <form class="st-scan-form" (ngSubmit)="onScan()" autocomplete="off">
+      <input #scanInput name="scan" class="pl-input st-scan" [placeholder]="placeholder" [attr.aria-label]="placeholder" [(ngModel)]="scanValue">
+      <span class="pl-sub" *ngIf="isScanning || queue.length"><i class="fa-solid fa-spinner fa-spin"></i> {{ queue.length + 1 }} in progress</span>
+    </form>
+    <div class="pl-alert pl-alert--error pl-alert--inline" *ngIf="scanErrors.length" role="alert">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <div><div *ngFor="let e of scanErrors">{{ e }}</div></div>
+      <button type="button" class="pl-link-btn" (click)="dismissErrors()">Dismiss</button>
+    </div>
+    <div class="pl-alert pl-alert--ok pl-alert--inline" *ngIf="scanMessage" role="status"><i class="fa-solid fa-check"></i>{{ scanMessage }}</div>
+  </ng-template>
+
+  <ng-template #mismatchTable>
+    <table class="pl-table pl-table--compact st-mismatch">
+      <thead><tr><th>Item</th><th class="pl-num">Requested</th><th class="pl-num">Scanned</th><th class="pl-num">Difference</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let i of mismatches">
+          <td><span class="pl-code">{{ i.itemCode }}</span> {{ i.itemName }}</td>
+          <td class="pl-num">{{ i.requestedQty | number: '1.0-3' }}</td>
+          <td class="pl-num">{{ i.scannedQty | number: '1.0-3' }}</td>
+          <td class="pl-num pl-danger-text">{{ i.differenceQty > 0 ? '+' : '' }}{{ i.differenceQty | number: '1.0-3' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-template>
+</section>

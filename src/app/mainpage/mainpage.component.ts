@@ -169,6 +169,8 @@ export class MainpageComponent implements OnInit {
       this.menuRights.report_rackManagement_list = true;
       // Pick List screens call /api/picking/*, which the backend gates on picking_creates.
       this.menuRights.picking_creates = true;
+      // Stock Transfer screens call /api/stock-transfer/* — see sql/StockTransfer_Schema.sql.
+      this.menuRights.stockTransfer_creates = true;
       // Masters > Settings (/api/settings/*) — see sql/AppSettings_Schema.sql.
       this.menuRights.master_module = true;
       this.menuRights.master_settings_list = true;

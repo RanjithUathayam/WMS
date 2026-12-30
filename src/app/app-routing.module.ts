@@ -28,6 +28,8 @@ import { RackManagementReportComponent } from './rack-management-report/rack-man
 import { AppSettingsComponent } from './app-settings/app-settings.component';
 import { PickListComponent } from './pick-list/pick-list.component';
 import { PickListDetailComponent } from './pick-list/pick-list-detail/pick-list-detail.component';
+import { StockTransferComponent } from './stock-transfer/stock-transfer.component';
+import { StockTransferDetailComponent } from './stock-transfer/stock-transfer-detail/stock-transfer-detail.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -46,6 +48,8 @@ const routes: Routes = [
         { path: 'rack_label_print', component: RackLabelPrintComponent },
         { path: 'pick_list', component: PickListComponent },
         { path: 'pick_list/:id', component: PickListDetailComponent },
+        { path: 'stock_transfer', component: StockTransferComponent },
+        { path: 'stock_transfer/:id', component: StockTransferDetailComponent },
         { path: 'prebinning_aaproval', component: PrebinningApprovalComponent },
         { path: 'prebinning_status', component: PrebinningStatusComponent },
         { path: 'user-control', component: UserControlComponent },
