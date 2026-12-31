@@ -316,6 +316,7 @@ export class GrnPushingComponent implements OnInit {
         return;
       }
 
+      console.log('Submitting GRN Pushing Request:', requestBody);
       this.appComponent.showLoading('Submitting GRN Pushing Request...');
       this.apiservice.submitGrnPushingRequest(requestBody).subscribe(
         (res: any) => {
