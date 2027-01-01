@@ -17,6 +17,8 @@ export interface ReportRowAction {
   icon?: string;
   /** Extra css class for the button, e.g. 'danger'. */
   cssClass?: string;
+  /** When given, the button is only shown on rows for which this returns true. */
+  visible?: (row: any) => boolean;
 }
 
 @Component({

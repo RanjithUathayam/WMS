@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { ApiService } from '../service/api.service';
 import { SwalService } from '../service/swal.service';
 import { AppComponent } from '../app.component';
-import { ReportColumn } from '../components/report-table/report-table.component';
+import { ReportColumn, ReportRowAction } from '../components/report-table/report-table.component';
 import { SearchSelectOption } from '../components/search-select/search-select.component';
 import { escapeHtml, hasReportRight } from '../components/report-table/report-bulk';
 import Swal from 'sweetalert2';
@@ -12,9 +12,10 @@ import Swal from 'sweetalert2';
  * Rack Inventory — current loose-item stock held in racks (Rack Store / Rack Picking on the HHT),
  * one row per warehouse + rack + item (GET /reports/rackinventory). Rack stock is a separate ledger
  * from the pallet / box inventory, so it is shown on its own screen.
- * Clicking a row opens the Store / Pick / Delete movements behind that location + item (GET /reports/racktransactions).
+ * Clicking a row opens the Store / Pick / Delete / Edit movements behind that location + item (GET /reports/racktransactions).
  * Users with inventory_rack_deletes can select rows and delete those items (or every item) from their
  * Location Code (POST /rack/rackinventorydelete).
+ * Users with inventory_rack_modifies get an Edit Qty button per row (POST /rack/rackinventoryedit).
  */
 @Component({
   selector: 'app-rack-inventory',
@@ -67,6 +68,7 @@ export class RackInventoryComponent implements OnInit {
     { header: 'Stored Qty', data: 'storedQty', sortable: true, sum: true },
     { header: 'Picked Qty', data: 'pickedQty', sortable: true, sum: true },
     { header: 'Deleted Qty', data: 'deletedQty', sortable: true, sum: true },
+    { header: 'Adjusted Qty', data: 'adjustedQty', sortable: true, sum: true },
     { header: 'Qty Before', data: 'qtyBefore', sortable: true },
     { header: 'Qty After', data: 'qtyAfter', sortable: true },
     { header: 'User', data: 'createdBy', sortable: true },
@@ -93,6 +95,9 @@ export class RackInventoryComponent implements OnInit {
     (row?.warehouseCode && row?.rackCode && row?.itemCode && Number(row?.quantity) > 0)
       ? `${row.warehouseCode}|${row.rackCode}|${row.itemCode}` : '';
 
+  // ---- Quantity edit (needs inventory_rack_modifies) ----
+  rowActions: ReportRowAction[] = [];
+
   constructor(private apiservice: ApiService, private swal: SwalService, private appComponent: AppComponent, private fb: FormBuilder) { }
 
   ngOnInit(): void {
@@ -105,6 +110,9 @@ export class RackInventoryComponent implements OnInit {
       includeEmpty: [false]
     });
     this.canDelete = hasReportRight('inventory_rack_deletes');
+    if (hasReportRight('inventory_rack_modifies')) {
+      this.rowActions = [{ key: 'editQty', label: 'Edit Qty', icon: 'fa-pencil', visible: (row) => !!this.rowKey(row) }];
+    }
     this.loadWarehouses();
     this.load();
   }
@@ -299,6 +307,64 @@ export class RackInventoryComponent implements OnInit {
     const fileName = `Location_Movements_${this.selectedRow?.rackCode}_${this.selectedRow?.itemCode}`;
     this.apiservice.exportReportData('racktransactions', this.buildDetailFilters(), this.detailSortBy, this.detailSortDir, format, fileName,
       (err: any) => this.swal.error('Export Failed', err?.error?.message || 'Failed to export the rack movements.'));
+  }
+
+  // ---- Quantity edit ----
+  onRowAction(evt: { action: string, row: any }): void {
+    if (evt.action === 'editQty') this.editQty(evt.row);
+  }
+
+  editQty(row: any): void {
+    const currentQty = Number(row.quantity);
+    const labelled = Number(row.labelledPieces) || 0;
+    Swal.fire({
+      title: 'Edit Quantity',
+      html: `Item: <b>${escapeHtml(row.itemCode)}</b><br>Location Code: <b>${escapeHtml(row.rackCode)}</b> (${escapeHtml(row.warehouseCode)})<br>` +
+        `Current Qty: <b>${escapeHtml(currentQty)}</b>` +
+        (labelled ? `<br><br><small>This item has ${labelled} labelled piece(s) here. Their labels are not changed by this edit.</small>` : ''),
+      input: 'text',
+      inputLabel: 'New Qty',
+      inputValue: String(currentQty),
+      inputAttributes: { inputmode: 'decimal', autocomplete: 'off', maxlength: '13' },
+      inputValidator: (value) => this.validateNewQty(value, currentQty),
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Save'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      const newQty = Number(result.value);
+      this.appComponent.showLoading('Saving...');
+      this.apiservice.editRackInventoryQty({
+        warehouseCode: row.warehouseCode, locationCode: row.rackCode, itemCode: row.itemCode, currentQty, newQty
+      }).subscribe((res: any) => {
+        this.appComponent.hideLoading();
+        if (!res?.success) {
+          this.swal.error('Edit Failed', res?.message || 'Failed to edit the quantity.');
+          return;
+        }
+        // Keep a ticked row in step, so the delete dialog shows the new quantity.
+        const key = this.rowKey(row);
+        if (this.selectedRows.has(key)) this.selectedRows.set(key, { ...row, quantity: newQty });
+        Swal.fire({ title: 'Quantity Updated', text: res.message, icon: 'success', confirmButtonColor: '#3085d6' });
+        this.load();
+      }, (err: any) => {
+        this.appComponent.hideLoading();
+        this.swal.error('Edit Failed', err?.error?.message || 'Failed to edit the quantity.');
+        // Stock moved since this page was loaded: show the current quantity.
+        if (err?.status === 409) this.load();
+      });
+    });
+  }
+
+  /** Same rule as the API: greater than 0, at most 3 decimals. Returns the message to show, or null when valid. */
+  private validateNewQty(value: string, currentQty: number): string | null {
+    const text = String(value ?? '').trim();
+    const qty = Number(text);
+    if (!/^\d+(\.\d{1,3})?$/.test(text) || qty > 999999999) return 'Enter a valid quantity (at most 3 decimals).';
+    if (qty === 0) return 'Quantity must be greater than 0. To remove the item, use Delete.';
+    if (qty === currentQty) return 'The new quantity is the same as the current quantity.';
+    return null;
   }
 
   // ---- Location Code based delete ----

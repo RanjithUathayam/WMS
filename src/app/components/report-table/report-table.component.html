@@ -24,10 +24,12 @@
         <td>{{ (page - 1) * pageSize + i + 1 }}</td>
         <td *ngFor="let col of columns" [class.link-cell]="rowClickable && col.link">{{ getValue(row, col.data) ?? '-' }}</td>
         <td *ngIf="rowActions?.length" class="col-actions">
-          <button *ngFor="let action of rowActions" type="button" class="row-action-btn" [ngClass]="action.cssClass || ''"
-            [title]="action.label" (click)="onActionClick($event, action, row)">
-            <i *ngIf="action.icon" class="fa" [ngClass]="action.icon" aria-hidden="true"></i> {{ action.label }}
-          </button>
+          <ng-container *ngFor="let action of rowActions">
+            <button *ngIf="!action.visible || action.visible(row)" type="button" class="row-action-btn" [ngClass]="action.cssClass || ''"
+              [title]="action.label" (click)="onActionClick($event, action, row)">
+              <i *ngIf="action.icon" class="fa" [ngClass]="action.icon" aria-hidden="true"></i> {{ action.label }}
+            </button>
+          </ng-container>
         </td>
       </tr>
     </tbody>

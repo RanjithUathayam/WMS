@@ -880,6 +880,12 @@ export class ApiService {
         return this.http.post(this.baseURL + 'rack/rackinventorydelete', data, { headers: this.option });
     }
 
+    // Rack Inventory: quantity edit of one item in one location (needs inventory_rack_modifies). currentQty is
+    // the quantity shown to the user; the API refuses the edit (409 QTY_CHANGED) if stock has moved since.
+    editRackInventoryQty(data: { warehouseCode: string, locationCode: string, itemCode: string, currentQty: number, newQty: number }) {
+        return this.http.post(this.baseURL + 'rack/rackinventoryedit', data, { headers: this.option });
+    }
+
     // Reports (Pre-Binning / Pallet Mapping / Location Mapping / Inventory Details) — mounted at /api/reports.
     // apiCall is one of: 'prebinning' | 'palletmapping' | 'locationmapping' | 'inventorydetails'.
     private buildReportParams(filters: any, page?: number, pageSize?: number, sortBy?: string, sortDir?: string, exportFormat?: string): URLSearchParams {

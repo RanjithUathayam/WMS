@@ -38,6 +38,7 @@ export class RackManagementReportComponent implements OnInit {
     { header: 'Stored Qty', data: 'storedQty', sortable: true, sum: true },
     { header: 'Picked Qty', data: 'pickedQty', sortable: true, sum: true },
     { header: 'Deleted Qty', data: 'deletedQty', sortable: true, sum: true },
+    { header: 'Adjusted Qty', data: 'adjustedQty', sortable: true, sum: true },
     { header: 'Qty Before', data: 'qtyBefore', sortable: true },
     { header: 'Qty After', data: 'qtyAfter', sortable: true },
     { header: 'User', data: 'createdBy', sortable: true },
@@ -102,9 +103,10 @@ export class RackManagementReportComponent implements OnInit {
     return count;
   }
 
-  /** Net movement for the filtered set (stored in − picked out − deleted from the web Rack Inventory). */
+  /** Net movement for the filtered set (stored in − picked out − deleted from the web Rack Inventory + / − web quantity edits). */
   get netQty(): number {
-    return (this.totals['storedQty'] || 0) - (this.totals['pickedQty'] || 0) - (this.totals['deletedQty'] || 0);
+    const net = (this.totals['storedQty'] || 0) - (this.totals['pickedQty'] || 0) - (this.totals['deletedQty'] || 0) + (this.totals['adjustedQty'] || 0);
+    return Math.round(net * 1000) / 1000;
   }
 
   load(): void {
